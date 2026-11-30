@@ -1,3 +1,4 @@
+import MentalClinicalSummary from "./MentalClinicalSummary";
 import WhatsAppMental from "./WhatsAppMental";
 import Button from "../../components/ui/Button";
 import ReportDownload from "../../components/ReportDownload";
@@ -7,7 +8,6 @@ import { wellbeingEvents, displayTimestamp, wellbeingDimensions, valueLabels } f
 import "./ProntuarioSaudeMental.css";
 
 const comparisonLabels = { MELHORA_OBSERVACIONAL: "Melhora observacional", PIORA_OBSERVACIONAL: "Piora observacional", ESTABILIDADE_OBSERVACIONAL: "Estável", OSCILACAO: "Oscilação", INSUFICIENTE: "Dados insuficientes para comparação" };
-const readingTones = { MOMENTO_OBSERVADO: "observed", LEITURA_DESCRITIVA: "longitudinal" };
 const comparisonTones = { MELHORA_OBSERVACIONAL: "improvement", PIORA_OBSERVACIONAL: "worsening", ESTABILIDADE_OBSERVACIONAL: "stable", OSCILACAO: "oscillation" };
 // Presentation of existing ordinal categories only, never a score or risk assessment.
 function dimensionTone(key, categories, observation) {
@@ -65,22 +65,7 @@ export default function ProntuarioSaudeMental({ jornada, onRefresh }) {
       <div style={cardStyle}><div style={labelStyle}>Último evento</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>{latest ? "Check-in de Bem-Estar" : "-"}</div><div style={{ fontSize: 12, marginTop: 6, opacity: 0.8 }}>{latest ? displayTimestamp(latest.created_at) : "-"}</div></div>
       <div style={cardStyle}><div style={labelStyle}>Resumo recente</div><div style={{ fontSize: 14, fontWeight: 600, marginTop: 6, overflowWrap: "anywhere" }}>{description ? description.length > 70 ? `${description.slice(0, 70)}...` : description : "-"}</div></div>
     </div>
-    <section aria-label="Resumo clínico automático" className={`mental-reading mental-reading--${readingTones[reading?.clinical_state?.status] || "neutral"}${reading?.alerts?.length > 0 ? " mental-reading--attention" : ""}`}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
-        <div>
-          <div className="mental-reading__eyebrow">Inteligência clínica</div>
-          <h3 style={{ marginTop: 6, marginBottom: 6 }}>Resumo clínico automático</h3>
-          {reading?.clinical_state?.titulo && <div className="mental-reading__state">{reading.clinical_state.titulo}</div>}
-          {reading?.clinical_state?.descricao && <div style={{ marginTop: 6, color: "#4b5563", maxWidth: 760 }}>{reading.clinical_state.descricao}</div>}
-        </div>
-        <div style={{ padding: "8px 12px", borderRadius: 999, background: "#ffffff", border: "1px solid #e5e7eb", fontSize: 12, fontWeight: 700, color: "#374151" }}>
-          Base: {reading?.metadata?.total_registros === 0 ? "Sem dados" : Number.isInteger(reading?.metadata?.total_registros) ? `${reading.metadata.total_registros} registro(s)` : "Indisponível"}
-        </div>
-      </div>
-      <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "rgba(255,255,255,0.85)", border: "1px solid #e5e7eb" }}>
-        <p style={{ margin: 0, lineHeight: 1.7, fontSize: 15, color: "#1f2937" }}>{reading?.summary || "Leitura clínica indisponível nesta consulta."}</p>
-      </div>
-    </section>
+    <MentalClinicalSummary jornada={jornada} />
     <section aria-label="Painel Clínico Inteligente" className="mental-panel">
       <h3 style={{ marginTop: 0 }}>Painel Clínico Inteligente</h3>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: 12 }}>

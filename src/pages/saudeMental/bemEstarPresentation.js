@@ -20,12 +20,14 @@ export function orderedCheckins(checkins = []) {
   });
 }
 
+export const displayCategories = dimension => ["ansiedade", "estresse"].includes(dimension.key) ? [...dimension.categories].reverse() : dimension.categories;
+
 export function wellbeingSeries(checkins, dimension) {
   return orderedCheckins(checkins).filter(item => Number.isFinite(Date.parse(item.data_hora))).map(item => ({
     id: item.id, timestamp: Date.parse(item.data_hora),
     value: dimension.categories.includes(item.respostas[dimension.key]) ? item.respostas[dimension.key] : null,
     // Layout coordinate only: labels retain the persisted ordinal category. Never a clinical score.
-    position: dimension.categories.includes(item.respostas[dimension.key]) ? dimension.categories.indexOf(item.respostas[dimension.key]) : null,
+    position: dimension.categories.includes(item.respostas[dimension.key]) ? displayCategories(dimension).indexOf(item.respostas[dimension.key]) : null,
     answer: valueLabels[item.respostas[dimension.key]] || item.respostas[dimension.key] || "Não informado",
   }));
 }
@@ -55,6 +57,10 @@ export function wellbeingEvents(checkins, personName, personId) {
     nome: item.baseline ? "Check-in Inicial · Baseline" : null,
     data: item.data_registro,
     created_at: Number.isFinite(Date.parse(item.data_hora)) ? item.data_hora : null,
+    apoio: item.respostas.pedido_ajuda === "SIM",
+    resumo: wellbeingDimensions.map(d => `${d.label}: ${valueLabels[item.respostas[d.key]] || "Não informado"}`).join(" · "),
+    observacao: item.respostas.evento_descricao || null,
+    registrador: item.registrador_profissional_id,
     origem: item.canal === "PORTAL_PROFISSIONAL" ? "Portal Profissional" : item.canal,
     respondente: item.respondente_pessoa_id === personId ? personName : "Identificação não disponível",
     modalidade: item.modalidade === "ASSISTIDO" ? "Assistida" : item.modalidade,
@@ -139,11 +145,17 @@ export function cbiEvents(items = []) {
 export function sessionEvents(items = []) {
   return items.filter(item => item.status === "REALIZADA" && item.registro_longitudinal_id).map(item => ({
     id: `SESSAO:${item.id}`, tipo: "Sessão assistencial", nome: `Sessão ${item.numero_sessao} · Realizada`,
-    data: item.data_agendada, created_at: item.registrado_em, descricao: item.narrativa,
+    data: item.data_realizacao || item.data_agendada, data_agendada: item.data_agendada, data_realizacao: item.data_realizacao, created_at: item.registrado_em, descricao: item.narrativa,
     metadata: { answers: [
       ...(item.profissional_nome ? [{ field_id: "executor", name: "Profissional executor", values: { nome: item.profissional_nome } }] : []),
       ...(item.autor_nome ? [{ field_id: "autor", name: "Registrado por", values: { nome: item.autor_nome } }] : []),
       ...(item.proximos_passos?.length ? [{ field_id: "proximos", name: "Próximos passos", values: { itens: item.proximos_passos.join(", ") } }] : []),
     ] },
   }));
+}
+
+// Civil clinical date first; a technical timestamp is an explicitly identified fallback.
+export function compareMentalEvents(a, b) {
+  const key = e => e.data || e.data_hora?.slice(0, 10) || e.created_at?.slice(0, 10) || "";
+  return key(b).localeCompare(key(a)) || (b.created_at || "").localeCompare(a.created_at || "") || String(b.id).localeCompare(String(a.id));
 }
