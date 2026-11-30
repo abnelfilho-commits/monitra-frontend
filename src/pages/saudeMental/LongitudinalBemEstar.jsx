@@ -43,7 +43,7 @@ export default function LongitudinalBemEstar({ jornada }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={series} margin={{ top: 16, right: 24, bottom: 24, left: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="id" type="category" tickFormatter={value => { const row = series.find(item => item.id === value); return row ? `${new Date(row.timestamp).toLocaleDateString("pt-BR")} #${value}` : ""; }} />
+                <XAxis dataKey="id" type="category" tickFormatter={value => { const row = series.find(item => item.id === value); return row ? new Date(row.timestamp).toLocaleDateString("pt-BR", {day:"2-digit",month:"2-digit"}) : ""; }} />
                 <YAxis type="number" domain={[0, 4]} ticks={all ? [0, 2, 4] : dimension.categories.map((_, index) => index)} tickFormatter={value => all ? ({ 0: "Menos favorável", 2: "Intermediário", 4: "Mais favorável" }[value] || "") : valueLabels[displayCategories(dimension)[value]] || ""} width={100} tick={{ fontSize: 11 }} />
                 {all ? <Tooltip content={<OverviewTooltip hidden={hidden} />} /> : <Tooltip labelFormatter={value => { const row = series.find(item => item.id === value); return row ? `${displayTimestamp(row.timestamp)} · Check-in #${value}` : ""; }} formatter={(_, __, entry) => [entry.payload.answer, dimension.label]} />}
                 {all && <Legend content={<div className="mental-evolution-legend" role="group" aria-label="Séries visíveis">
@@ -68,13 +68,13 @@ export default function LongitudinalBemEstar({ jornada }) {
         const rows = wellbeingSeries(records, d);
         return <section key={d.key} aria-label={`Evolução individual: ${d.label}`}><h3>{d.label}</h3>
           <ResponsiveContainer width="100%" height={210}><LineChart data={rows} margin={{ top: 10, right: 15, left: 15, bottom: 10 }}>
-            <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="id" tickFormatter={id => `#${id}`} />
+            <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="id" tickFormatter={id => {const row=rows.find(r=>r.id===id);return row ? new Date(row.timestamp).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}) : "";}} />
             <YAxis domain={[0,4]} ticks={[0,1,2,3,4]} width={90} tick={{fontSize:10}} tickFormatter={v => valueLabels[displayCategories(d)[v]] || ""} />
             <Tooltip labelFormatter={id => {const row=rows.find(r=>r.id===id);return row ? `${displayTimestamp(row.timestamp)} · #${id}` : "";}} formatter={(_,__,entry)=>[entry.payload.answer,d.label]} />
             <Line dataKey="position" type="linear" connectNulls={false} isAnimationActive={false} stroke="#356b9b" dot={{r:4}} />
           </LineChart></ResponsiveContainer>
         </section>;
-      })}</div><p>Categorias ordinais, sem escore global. Identificadores distinguem registros do mesmo dia; data e hora disponíveis ao consultar cada ponto.</p>
+      })}</div><p>Categorias ordinais, sem escore global. Registros do mesmo dia ocupam posições distintas; identificador, data e hora disponíveis nos detalhes de cada ponto.</p>
     </details>}
     <TimelineBemEstar events={events} available={Array.isArray(records)} />
   </>;

@@ -30,7 +30,8 @@ export default function MentalClinicalSummary({ jornada }) {
     {alerts.length ? <ul className="mental-attention">{alerts.map((alert,i)=><li key={i}>{alert}</li>)}</ul> : <p>Nenhum alerta disponibilizado nesta leitura; ausência de alerta não comprova ausência de sintomas.</p>}
     <p>Solicitações de apoio autorreferidas: {support}. A resposta não estabelece isoladamente risco, urgência ou atendimento solicitado.</p>
     <h3>Acompanhamento terapêutico</h3>
-    <p>Diagnósticos disponíveis: {jornada.diagnosticos?.total ?? 'Não informado'} · Intervenções: {jornada.intervencoes?.total ?? 'Não informado'}.</p>
+    <p>Diagnósticos disponíveis: {Array.isArray(jornada.diagnosticos?.itens) ? jornada.diagnosticos.itens.length : 'Não informado'} · Intervenções: {jornada.intervencoes?.total ?? 'Não informado'}.</p>
+    {Array.isArray(jornada.diagnosticos?.itens) && <p>Diagnósticos ativos: {jornada.diagnosticos.itens.filter(d => d.status === 'ATIVO').length}. Situação cadastral observada nesta consulta.</p>}
     <p>PTS, planejamentos e sessões permanecem nas ações e nos eventos deste contexto.</p>
     <details><summary>Base de evidências e limitações da interpretação</summary>
       <p>Check-ins considerados: {reading?.metadata?.total_registros ?? 'Não informado'}. Referência: {clinicalDateLabel(reading?.reference_date)}.</p>
