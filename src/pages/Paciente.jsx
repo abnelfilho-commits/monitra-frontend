@@ -1,3 +1,4 @@
+import { clinicalDateLabel, eventDate, compareClinicalEvents } from "../utils/clinicalDate";
 import useCareLineNavigate from "../hooks/useCareLineNavigate";
 import ReportDownload from "../components/ReportDownload";
 import { getAssessmentLabel } from "../utils/assessmentLabels";
@@ -45,12 +46,13 @@ import { listarSessoesPorPaciente } from "../services/sessoesAssistenciais";
 
 function formatarSoData(iso) {
   if (!iso) return "";
-  return new Date(iso).toLocaleDateString("pt-BR");
+  return clinicalDateLabel(iso);
 }
 
 function formatarData(iso) {
   if (!iso) return "";
 
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return clinicalDateLabel(iso);
   const d = new Date(iso);
   const horas = d.getHours();
   const minutos = d.getMinutes();
@@ -310,8 +312,7 @@ function classificarStatusPaciente(eventos) {
     .filter((e) => e.tipo_evento === "REGISTRO_DIARIO")
     .sort(
       (a, b) =>
-        new Date(b.data).getTime() -
-        new Date(a.data).getTime()
+        compareClinicalEvents(a, b)
     )
     .slice(0, 5);
 
@@ -395,7 +396,7 @@ function labelCriseSensorial(score, totalRegistros) {
 
 function formatarDataSerie(data) {
   if (!data) return "";
-  return new Date(data).toLocaleDateString("pt-BR");
+  return clinicalDateLabel(data);
 }
 
 function labelRisco(risco) {
@@ -780,7 +781,7 @@ export default function Paciente() {
   const registrosRecentesClinicos = useMemo(() => {
     return items
       .filter((item) => item.tipo_evento === "REGISTRO_DIARIO")
-      .sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())
+      .sort(compareClinicalEvents)
       .slice(0, 5);
   }, [items]);
 
@@ -795,7 +796,7 @@ export default function Paciente() {
     const mapa = {};
 
     items.forEach((item) => {
-      const data = formatarSoData(item.data);
+      const data = formatarSoData(eventDate(item));
       if (!mapa[data]) {
         mapa[data] = {
           data,
@@ -829,9 +830,7 @@ export default function Paciente() {
 
   const ordenados = useMemo(() => {
     const base = [...items].sort((a, b) => {
-      const da = new Date(a?.data || 0).getTime();
-      const db = new Date(b?.data || 0).getTime();
-      return db - da;
+      return compareClinicalEvents(a, b);
     });
 
     if (filtro === "INTERVENCAO") {
@@ -856,22 +855,6 @@ export default function Paciente() {
   }, [items, filtro]);
 
   const statusPaciente = useMemo(() => {
-    const statusMomento = String(
-      riscoPaciente?.momento_clinico?.status || ""
-    ).toUpperCase();
-
-    if (statusMomento === "CRITICO") {
-      return "vermelho";
-    }
-
-    if (statusMomento === "ATENCAO") {
-      return "amarelo";
-    }
-
-    if (statusMomento === "ESTAVEL") {
-      return "verde";
-    }
-
     const riscoAtual = String(
       riscoPaciente?.risco_atual || ""
     ).toLowerCase();
@@ -1070,7 +1053,8 @@ export default function Paciente() {
           </p>
 
           <p style={{ marginTop: 6, color: "#111827" }}>
-            <b>Profissional:</b> {paciente?.profissional_nome || "-"}
+            <b>Risco atual:</b> {labelRisco(riscoPaciente?.risco_atual)} · <b>Tendência longitudinal:</b> {({melhora: "Melhora", estavel: "Estável", piora: "Piora"})[riscoPaciente?.tendencia] || "Não disponível"} · <b>Pontuação de risco:</b> {riscoPaciente?.pontuacao_risco ?? "Não disponível"}<br />
+            <b>Profissional de referência:</b> {paciente?.profissional_nome || "Não informado"}
             {" | "}
             <b>Clínica:</b> {paciente?.clinica_nome || "-"}
           </p>
@@ -1657,7 +1641,7 @@ export default function Paciente() {
           boxShadow: "0 4px 12px rgba(0,0,0,0.04)",
         }}
       >
-        <h3 style={{ marginTop: 0 }}>Linha de regressão clínica</h3>
+        <h3 style={{ marginTop: 0 }}>Evolução do risco clínico</h3>
         <div
           style={{
             marginTop: 4,
@@ -1670,7 +1654,7 @@ export default function Paciente() {
         </div>
 
         {serieRiscoClinico.length === 0 ? (
-          <p>Nenhum dado suficiente para exibir regressão clínica.</p>
+          <p>Nenhum dado suficiente para exibir a evolução do risco clínico.</p>
         ) : (
           <div style={{ width: "100%", height: 320 }}>
             <ResponsiveContainer>
@@ -2158,7 +2142,7 @@ export default function Paciente() {
                   </div>
 
                   <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                    <small>{formatarData(item.data)}</small>
+                    <small>{item.data_assistencial ? "Data assistencial: " : "Data técnica: "}{formatarData(eventDate(item))}{item.lancado_em && <> · Lançado em: {formatarData(item.lancado_em)}</>}{item.autor_usuario_id != null && <> · Autor (usuário): {item.autor_usuario_id}</>}</small>
 
                     <div
                       style={{
