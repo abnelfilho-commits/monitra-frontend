@@ -1,6 +1,49 @@
-.cardio-actions, .cardio-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.cardio-priority { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 20px; margin-bottom: 16px; overflow-wrap: anywhere; }
-.cardio-priority h3 { margin-top: 0; }
-.cardio-priority p { line-height: 1.6; }
-.cardio-pagination { justify-content: space-between; }
-@media (max-width: 700px) { .cardio-actions > *, .cardio-pagination > * { width: 100%; } .cardio-priority { padding: 16px; } }
+.cardio-management { color: #1f2937; overflow-wrap: anywhere; }
+.cardio-management h2 { font-size: 20px; margin: 0 0 16px; }
+.cardio-management .page-header__title { font-size: clamp(24px, 3vw, 30px); line-height: 1.25; }
+.cardio-management .page-header__description { color: #4b5563; }
+.cardio-management-context, .cardio-management .cardio-actions, .cardio-management .cardio-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.cardio-management-context { margin: 14px 0 20px; gap: 8px; font-size: 12px; font-weight: 600; }
+.cardio-management-context span { padding: 6px 10px; border-radius: 999px; background: #f3f4f6; color: #374151; }
+.cardio-management-context span:first-child { background: #eef2ff; color: #3730a3; }
+.cardio-management-note { color: #596579; font-size: 13px; line-height: 1.5; margin: 12px 0 0; }
+.cardio-management-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+/* Compact, labelled metrics: color supplements the existing classifications. */
+.cardio-management-distribution { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 10px; }
+.cardio-management .cardio-management-metric { min-width: 0; padding: 14px; border: 1px solid var(--cardio-border); border-radius: 12px; background: var(--cardio-background); color: var(--cardio-ink); }
+.cardio-management-distribution dt { font-size: 13px; font-weight: 600; line-height: 1.5; }
+.cardio-management-distribution dd { margin: 8px 0 0; font-size: 26px; font-weight: 700; line-height: 1.2; }
+.cardio-management .cardio-management-tone--danger { --cardio-background: #fef2f2; --cardio-border: #fecaca; --cardio-ink: #991b1b; }
+.cardio-management .cardio-management-tone--warning { --cardio-background: #fffbeb; --cardio-border: #fde68a; --cardio-ink: #92400e; }
+.cardio-management .cardio-management-tone--success { --cardio-background: #f0fdf4; --cardio-border: #bbf7d0; --cardio-ink: #166534; }
+.cardio-management .cardio-management-tone--neutral { --cardio-background: #f3f4f6; --cardio-border: #e5e7eb; --cardio-ink: #374151; }
+.cardio-management .cardio-management-attention { background: #fffbeb; border-color: #fde68a; }
+.cardio-management-priorities { display: grid; gap: 12px; }
+.cardio-management .cardio-priority { padding: 16px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; }
+.cardio-management .cardio-priority h3 { margin: 0; font-size: 16px; }
+.cardio-management .cardio-priority p { line-height: 1.5; margin: 8px 0 0; }
+.cardio-management-priority-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.cardio-management .cardio-management-reason { display: inline-block; color: var(--cardio-ink); background: var(--cardio-background); border: 1px solid var(--cardio-border); border-radius: 6px; padding: 4px 8px; font-size: 13px; font-weight: 700; }
+.cardio-management-signals { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; margin-top: 12px; }
+.cardio-management-signals span { background: var(--cardio-background); color: var(--cardio-ink); border: 1px solid var(--cardio-border); padding: 6px 10px; border-radius: 6px; }
+.cardio-management .cardio-priority ul { font-size: 13px; color: #4b5563; }
+.cardio-management .cardio-pagination { justify-content: space-between; padding-top: 20px; font-size: 14px; }
+.cardio-management .cardio-timeline-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; margin-bottom: 12px; background: #fff; }
+.cardio-management .cardio-timeline-card h3 { font-size: 16px; margin: 0 0 8px; }
+.cardio-management .cardio-timeline-card p { font-size: 14px; line-height: 1.6; }
+.cardio-management details { margin-top: 12px; font-size: 14px; }
+.cardio-management summary { cursor: pointer; }
+.cardio-management button:focus-visible, .cardio-management summary:focus-visible { outline: 3px solid #0f62fe; outline-offset: 3px; }
+.cardio-management-status { padding: 24px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 16px; }
+@media (max-width: 700px) {
+  .cardio-management-panels { grid-template-columns: minmax(0, 1fr); }
+  .cardio-management-priority-heading { flex-direction: column; }
+  .cardio-management .cardio-actions > *, .cardio-management-priority-heading button { width: 100%; }
+  .cardio-management .cardio-pagination { justify-content: center; }
+}
+/* The shared shell has an inline 260px sidebar. Stack it only for this admin screen. */
+@media (max-width: 700px) {
+  div:has(> main > .cardio-management) { grid-template-columns: minmax(0, 1fr) !important; }
+  div:has(> main > .cardio-management) > aside { border-right: 0 !important; border-bottom: 1px solid #e5e7eb; }
+  div:has(> main > .cardio-management) > aside img { max-width: 100%; }
+}
