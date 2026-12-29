@@ -1,0 +1,10 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prontuário Cardio — fixture sintética local</title></head><body><div id="root"></div><script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {MemoryRouter,Routes,Route,useLocation} from 'react-router-dom';
+import {AuthProvider,useAuth} from '/src/context/AuthContext.jsx';
+import Patient from '/src/pages/cardiometabolico/PacienteCardiometabolico.jsx';
+import '/src/index.css';
+function Content(){const {loading}=useAuth();const location=useLocation();return loading?null:React.createElement(React.Fragment,null,React.createElement(Routes,null,React.createElement(Route,{path:'/cardiometabolico/pacientes/:id',element:React.createElement(Patient)}),React.createElement(Route,{path:'*',element:null})),React.createElement('output',{id:'destination',hidden:true},location.pathname+location.search));}
+createRoot(document.getElementById('root')).render(React.createElement(MemoryRouter,{initialEntries:['/cardiometabolico/pacientes/101?care_line=2']},React.createElement(AuthProvider,null,React.createElement(Content))));
+</script></body></html>

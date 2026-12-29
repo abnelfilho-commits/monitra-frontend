@@ -1,0 +1,64 @@
+.cardio-record { color: #1f2937; overflow-wrap: anywhere; }
+.cardio-record h2 { margin: 0 0 16px; font-size: 21px; }
+.cardio-record h3 { margin: 0 0 10px; font-size: 17px; }
+.cardio-record .page-header { background: #fff; border: 1px solid #e2e8f0; padding: 24px; border-radius: 18px; }
+.cardio-record .page-header__title { font-size: clamp(24px, 3vw, 30px); line-height: 1.3; }
+.cardio-record .cardio-record-patient { font-size: 24px; margin: 22px 0 12px; }
+.cardio-record-badges, .cardio-record-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.cardio-record-actions { margin-top: 20px; }
+.cardio-record-badge { display: inline-block; padding: 7px 11px; font-size: 13px; border-radius: 999px; background: var(--record-bg); color: var(--record-ink); border: 1px solid var(--record-border); }
+.cardio-record .cardio-record-tone--danger { --record-bg: #fef2f2; --record-ink: #991b1b; --record-border: #fecaca; }
+.cardio-record .cardio-record-tone--warning { --record-bg: #fffbeb; --record-ink: #92400e; --record-border: #fde68a; }
+.cardio-record .cardio-record-tone--success { --record-bg: #f0fdf4; --record-ink: #166534; --record-border: #bbf7d0; }
+.cardio-record .cardio-record-tone--neutral { --record-bg: #f3f4f6; --record-ink: #374151; --record-border: #e5e7eb; }
+.cardio-record-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: 16px; }
+.cardio-record-note { font-size: 13px; color: #596579; line-height: 1.6; }
+.cardio-record .cardio-record-intelligence { background: linear-gradient(180deg,var(--record-bg),#fff); border-color: var(--record-border); }
+.cardio-record-reading { background: #ffffffd9; border: 1px solid #e5e7eb; padding: 16px; border-radius: 12px; }
+.cardio-record-reading p, .cardio-record-text { white-space: pre-wrap; line-height: 1.6; }
+.cardio-record-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 16px; margin: 20px 0; }
+.cardio-record-facts dt { font-size: 13px; color: #596579; margin-bottom: 6px; }
+.cardio-record-facts dd { margin: 0; font-weight: 600; white-space: pre-wrap; }
+.cardio-record-diagnoses { display: grid; gap: 12px; }
+.cardio-record-diagnoses article { border: 1px solid #e5e7eb; padding: 18px; border-radius: 12px; }
+.cardio-record-diagnosis-heading { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; justify-content: space-between; }
+.cardio-record-diagnosis-heading h3 { flex: 1; white-space: pre-wrap; }
+.cardio-record-diagnosis-heading span { font-size: 12px; background: #f3f4f6; padding: 5px 9px; border-radius: 6px; }
+.cardio-record-charts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.cardio-record-chart { min-width: 0; background: #fff; border: 1px solid #e5e7eb; padding: 18px; border-radius: 16px; }
+.cardio-record .cardio-timeline-card { background: #fff; border: 1px solid #e5e7eb; border-left: 3px solid #94a3b8; padding: 18px; border-radius: 12px; margin-bottom: 14px; }
+.cardio-record .cardio-timeline-card p { font-size: 14px; line-height: 1.6; }
+.cardio-record .cardio-timeline-card summary { cursor: pointer; color: #334155; font-weight: 600; }
+.cardio-record .cardio-timeline-card li { line-height: 1.7; }
+.cardio-record-timeline-filter { margin-bottom: 20px; }
+.cardio-record-timeline-filter label { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-weight: 600; font-size: 14px; }
+.cardio-record select { max-width: 100%; padding: 9px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; }
+.cardio-record button:focus-visible, .cardio-record summary:focus-visible, .cardio-record select:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+@media (max-width: 900px) { .cardio-record-charts { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 700px) {
+  .cardio-record .page-header { padding: 18px; }
+  .cardio-record-actions > button { width: 100%; }
+  div:has(> main > .cardio-record) { grid-template-columns: minmax(0,1fr) !important; }
+  div:has(> main > .cardio-record) > aside { border-right: 0 !important; border-bottom: 1px solid #e5e7eb; }
+  div:has(> main > .cardio-record) > aside img { max-width: 100%; }
+}
+
+/* Event colors identify type only, never clinical risk. Scoped to the record timeline. */
+.cardio-record .cardio-record-timeline .cardio-timeline-card {
+  background: var(--event-bg); border-color: var(--event-border); border-left-color: var(--event-accent);
+}
+.cardio-record-event--daily { --event-bg: #f0fdf4; --event-border: #bbf7d0; --event-accent: #166534; }
+.cardio-record-event--diagnosis { --event-bg: #fffbeb; --event-border: #fde68a; --event-accent: #92400e; }
+.cardio-record-event--intervention { --event-bg: #eff6ff; --event-border: #bfdbfe; --event-accent: #1e40af; }
+.cardio-record-event--neutral { --event-bg: #f8fafc; --event-border: #e2e8f0; --event-accent: #475569; }
+.cardio-record-event-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cardio-record .cardio-record-event-heading h3 { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.cardio-record-event-dot { color: var(--event-accent); font-size: 12px; }
+.cardio-record-channel { background: #fff; border: 1px solid var(--event-border); border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 600; color: #334155; }
+.cardio-record-event-dates { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 14px; color: #475569; }
+.cardio-record .cardio-record-event-dates p { margin: 0; font-size: 13px; }
+.cardio-record-event-author { color: #334155; }
+.cardio-record-event-observations { background: #ffffffb3; border-radius: 8px; padding: 12px; margin: 14px 0; font-size: 14px; }
+.cardio-record .cardio-record-event-observations p { white-space: pre-wrap; margin: 6px 0 0; }
+.cardio-record .cardio-record-timeline details { border-top: 1px solid var(--event-border); margin-top: 16px; padding-top: 12px; }
+.cardio-record .cardio-record-timeline summary { padding: 4px 0; }

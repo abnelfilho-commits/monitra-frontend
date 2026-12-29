@@ -19,9 +19,9 @@ export default function GraficosCardiometabolico({ pacienteId }) {
     return () => { active = false; };
   }, [pacienteId]);
   if (erro === pacienteId) return <p role="alert">Não foi possível carregar a evolução.</p>;
-  if (!dados) return <p>Carregando evolução...</p>;
-  return <div className="space-y-6">{charts.map(([title, fields]) => <section key={title} className="bg-white rounded-2xl shadow p-4">
-    <h2>{title}</h2>
+  if (!dados) return <p role="status">Carregando evolução...</p>;
+  return <div className="cardio-record-charts">{charts.map(([title, fields]) => <section key={title} className="cardio-record-chart">
+    <h3>{title}</h3>
     {!dados.some(row => fields.some(([key]) => row[key] != null)) ? <p>Indisponível — sem medições válidas para este indicador.</p> :
       <div style={{width: '100%', height: 300}}><ResponsiveContainer><LineChart data={dados}>
         <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="data" /><YAxis /><Tooltip /><Legend />
