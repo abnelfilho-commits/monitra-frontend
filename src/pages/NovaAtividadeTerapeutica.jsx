@@ -124,7 +124,7 @@ export default function NovaAtividadeTerapeutica() {
             <div style={{ marginBottom: 14 }}>
               <label style={labelStyle}>Nome</label>
               <input
-                placeholder="Ex.: Integração Sensorial"
+                placeholder={selecionadas.length !== 1 ? "Ex.: Avaliação e acompanhamento longitudinal." : ({1: "Ex.: Integração Sensorial", 2: "Ex.: Avaliação e acompanhamento da pressão arterial.", 3: "Ex.: Acompanhamento do bem-estar emocional."})[selecionadas[0]] || "Ex.: Avaliação e acompanhamento longitudinal."}
                 value={form.nome}
                 onChange={(e) => setField("nome", e.target.value)}
                 required

@@ -768,7 +768,7 @@ export default function PTS() {
                       objetivo_geral: e.target.value,
                     }))
                   }
-                  placeholder="Ex.: Melhorar interação social e comunicação funcional."
+                  placeholder={isCardio ? "Ex.: Melhorar o controle cardiometabólico e promover hábitos de vida saudáveis." : "Ex.: Melhorar interação social e comunicação funcional."}
                   style={textareaStyle}
                   required
                 />
@@ -889,7 +889,7 @@ export default function PTS() {
               )}
             </div>
 
-            {canContinue && objetivoAbertoPTSId === item.id && (
+            {(canContinue && item.status === "ATIVO") && objetivoAbertoPTSId === item.id && (
               <form
                 onSubmit={(e) => salvarObjetivo(e, item.id)}
                 style={objetivoFormStyle}
@@ -904,7 +904,7 @@ export default function PTS() {
                         descricao: e.target.value,
                       }))
                     }
-                    placeholder="Ex.: Reduzir episódios de desregulação sensorial."
+                    placeholder={isCardio ? "Ex.: Melhorar o acompanhamento longitudinal da pressão arterial." : "Ex.: Reduzir episódios de desregulação sensorial."}
                     style={textareaStyle}
                     required
                   />
@@ -975,7 +975,7 @@ export default function PTS() {
                       variant="secondary"
                       onClick={() => abrirPlanejamento(objetivo.id)}
                     >
-                      {canContinue ? "Planejar Atividade" : "Ver planejamento"}
+                      {(canContinue && item.status === "ATIVO") ? "Planejar Atividade" : "Ver planejamento"}
                     </Button>
                   </div>
 
@@ -983,7 +983,7 @@ export default function PTS() {
                     <div style={agendaBoxStyle}>
                       <h4 style={{ marginTop: 0 }}>Agenda de Cuidados</h4>
 
-                      {canContinue && <form onSubmit={(e) => salvarAgenda(e, item.id, objetivo.id)}>
+                      {(canContinue && item.status === "ATIVO") && <form onSubmit={(e) => salvarAgenda(e, item.id, objetivo.id)}>
                         <div style={gridFormStyle}>
                           <div>
                             <label style={labelStyle}>Atividade Terapêutica</label>
@@ -1307,11 +1307,11 @@ export default function PTS() {
                                         : "sessões assistenciais criadas."}
                                     </div>
                                   </div>
-                                ) : (canContinue &&
+                                ) : ((canContinue && item.status === "ATIVO") &&
                                   <Button
                                     variant="secondary"
                                     disabled={
-                                      !canContinue || saving ||
+                                      !(canContinue && item.status === "ATIVO") || saving ||
                                       gerandoCronogramaId === agenda.id
                                     }
                                     onClick={() =>
@@ -1325,7 +1325,7 @@ export default function PTS() {
                                 )}
                               </div>
 
-                              {canContinue && (cronogramaPorAgenda[agenda.id] || []).length > 0 && (
+                              {(canContinue && item.status === "ATIVO") && (cronogramaPorAgenda[agenda.id] || []).length > 0 && (
                                 <div
                                   style={{
                                     marginTop: 16,
@@ -1463,7 +1463,7 @@ export default function PTS() {
                                 </div>
                               )}
 
-                              {canContinue && <div style={{ marginTop: 12 }}>
+                              {(canContinue && item.status === "ATIVO") && <div style={{ marginTop: 12 }}>
                                 <Button
                                   variant="secondary"
                                   disabled={saving}
@@ -1492,7 +1492,7 @@ export default function PTS() {
                                   Excluir Planejamento
                                 </Button>
                               </div>}
-                              {canContinue && agendaFrequenciaAbertaId === agenda.id && (
+                              {(canContinue && item.status === "ATIVO") && agendaFrequenciaAbertaId === agenda.id && (
                                 <form
                                   onSubmit={(e) => salvarFrequencia(e, agenda.id, objetivo.id)}
                                   style={frequenciaBoxStyle}

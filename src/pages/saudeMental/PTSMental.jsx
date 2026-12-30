@@ -75,12 +75,12 @@ function ContextualPlan({ institution, pessoaId, contextoId }) {
   const renderEditor = () => (<form className="mental-pts__editor" onSubmit={save}><h3>{({create:"Novo PTS",edit:"Editar PTS",objective_create:"Novo Objetivo",objective_edit:"Acompanhar Objetivo"})[editor.kind]}</h3>
       <fieldset disabled={!canWrite}>
         {editor.kind.startsWith("objective") ? <>
-          <label>Descrição<textarea aria-label="Descrição" required value={editor.descricao} onChange={e => setEditor({...editor,descricao:e.target.value})} /></label>
+          <label>Descrição<textarea aria-label="Descrição" placeholder="Ex.: Acompanhar o bem-estar emocional ao longo do cuidado." required value={editor.descricao} onChange={e => setEditor({...editor,descricao:e.target.value})} /></label>
           <label>Prioridade<select value={editor.prioridade} onChange={e => setEditor({...editor,prioridade:e.target.value})}><option value="">Sem prioridade</option>{["BAIXA","MEDIA","ALTA"].map(p => <option key={p} value={p}>{({BAIXA:"Baixa",MEDIA:"Média",ALTA:"Alta"})[p]}</option>)}</select></label>
           {editor.kind === "objective_edit" && <label>Status do objetivo<input required maxLength={30} value={editor.status} onChange={e => setEditor({...editor,status:e.target.value})} /></label>}
         </> : <>
           {editor.kind === "create" && <label>Data de início<input required type="date" value={editor.data_inicio} onChange={e => setEditor({...editor,data_inicio:e.target.value})} /></label>}
-          <label>Objetivo geral<textarea aria-label="Objetivo geral" required value={editor.objetivo_geral} onChange={e => setEditor({...editor,objetivo_geral:e.target.value})} /></label>
+          <label>Objetivo geral<textarea aria-label="Objetivo geral" placeholder="Ex.: Promover o bem-estar emocional e o acompanhamento longitudinal." required value={editor.objetivo_geral} onChange={e => setEditor({...editor,objetivo_geral:e.target.value})} /></label>
           <label>Observações<textarea aria-label="Observações" value={editor.observacoes} onChange={e => setEditor({...editor,observacoes:e.target.value})} /></label>
         </>}
         <div className="mental-pts__actions"><Button type="button" variant="secondary" onClick={() => setEditor(null)}>Cancelar</Button><Button type="submit">{saving ? "Salvando…" : editor.kind.startsWith("objective") ? "Salvar Objetivo" : "Salvar PTS"}</Button></div>
@@ -99,7 +99,7 @@ function ContextualPlan({ institution, pessoaId, contextoId }) {
     {editor?.kind === "create" && <section className="mental-pts__card">{renderEditor()}</section>}
     {plans.itens.map(plan => <section key={plan.id} className="mental-pts__card" aria-label={`PTS #${plan.id}`}>
       <div className="mental-pts__header"><div><h3>Plano Terapêutico</h3><span className={`mental-pts__badge ${plan.status === "ATIVO" ? "mental-pts__badge--active" : ""}`}>{plan.status}</span></div>
-        <div className="mental-pts__buttons"><Button disabled={!canWrite} variant="secondary" onClick={() => edit("edit",plan)}>Editar PTS</Button>
+        <div className="mental-pts__buttons"><Button disabled={!canWrite || plan.status !== "ATIVO"} variant="secondary" onClick={() => edit("edit",plan)}>Editar PTS</Button>
         <Button disabled={!canWrite || (plan.status !== "ATIVO" && active)} variant={plan.status === "ATIVO" ? "danger" : "primary"} onClick={() => { if(window.confirm(plan.status === "ATIVO" ? "Encerrar este PTS?" : "Reabrir este PTS?")) mutate("PUT",`/${plan.id}/${plan.status === "ATIVO" ? "encerrar" : "reabrir"}`); }}>{plan.status === "ATIVO" ? "Encerrar PTS" : "Reabrir PTS"}</Button></div></div>
       <div className="mental-pts__info"><div><strong>Data de início</strong><div>{dateLabel(plan.data_inicio)}</div></div><div><strong>Data de fim</strong><div>{dateLabel(plan.data_fim)}</div></div></div>
       <div className="mental-pts__block"><strong>Objetivo Geral</strong><p className="mental-pts__text">{plan.objetivo_geral || "—"}</p></div><div className="mental-pts__block"><strong>Observações</strong><p className="mental-pts__text">{plan.observacoes || "—"}</p></div>
@@ -111,9 +111,9 @@ function ContextualPlan({ institution, pessoaId, contextoId }) {
       {plan.objetivos.map(objective => <article key={objective.id} className="mental-pts__objective">
         <div className="mental-pts__buttons"><span className="mental-pts__badge mental-pts__badge--priority">{objective.prioridade || "SEM PRIORIDADE"}</span><span className="mental-pts__badge">{objective.status}</span></div>
         <p className="mental-pts__description">{objective.descricao}</p>
-        <Button variant="secondary" disabled={!canWrite} onClick={() => edit("objective_edit",plan,objective)}>Acompanhar Objetivo</Button>
+        <Button variant="secondary" disabled={!canWrite || plan.status !== "ATIVO"} onClick={() => edit("objective_edit",plan,objective)}>Acompanhar Objetivo</Button>
         {editor?.kind === "objective_edit" && editor.objective.id === objective.id && renderEditor()}
-        <PlanejamentoMental institution={institution} pessoaId={pessoaId} contextoId={contextoId} plan={plan} objective={objective} canWrite={canWrite} />
+        <PlanejamentoMental institution={institution} pessoaId={pessoaId} contextoId={contextoId} plan={plan} objective={objective} canWrite={canWrite && plan.status === "ATIVO"} />
       </article>)}
     </section>)}
   </div></main>;
