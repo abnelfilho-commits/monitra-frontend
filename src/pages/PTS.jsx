@@ -1,7 +1,9 @@
 import useCareLineNavigate from "../hooks/useCareLineNavigate";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation,  useParams } from "react-router-dom";
 import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import "./PTS.css";
 import Button from "../components/ui/Button";
 
 import {
@@ -41,6 +43,13 @@ export default function PTS() {
   const navigate = useCareLineNavigate();
 
   const pacienteId = Number(id);
+  const { user } = useAuth();
+  const loadSequence = useRef(0);
+  const [loadedKey, setLoadedKey] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [eligible, setEligible] = useState(false);
+  const canManage = ['ADMIN', 'ADMINISTRADOR', 'ADMIN_CLINICA', 'PROFISSIONAL'].includes((user?.perfil || '').trim().toUpperCase());
+  const canContinue = canManage && eligible && !loadError;
   
   const searchParams = new URLSearchParams(location.search);
 
@@ -105,9 +114,6 @@ export default function PTS() {
   const [confirmandoCronogramaId, setConfirmandoCronogramaId] =
     useState(null);
 
-  useEffect(() => {
-    carregar();
-  }, [pacienteId, moduloId]);
 
   const ptsDoModulo = useMemo(() => {
     return pts.filter((item) => Number(item.modulo_id) === moduloId);
@@ -117,27 +123,48 @@ export default function PTS() {
     return ptsDoModulo.find((item) => item.status === "ATIVO") || null;
   }, [ptsDoModulo]);
 
-  async function carregar() {
+  const carregar = useCallback(async () => {
+    const sequence = ++loadSequence.current;
+    const key = `${pacienteId}:${moduloId}`;
+    setLoading(true); setLoadError(''); setErro(''); setEligible(false);
     try {
-      setLoading(true);
-      setErro("");
-
-      const [atividadesData, ptsData, pacienteData] =
-        await Promise.all([
-          listarAtividadesTerapeuticas(),
-          listarPTS(pacienteId),
-          api.get(`/pacientes/${pacienteId}`),
-        ]);
-
-      setPaciente(pacienteData.data);
-      setAtividades(Array.isArray(atividadesData) ? atividadesData : []);
-      setPts(Array.isArray(ptsData) ? ptsData : []);
-    } catch (e) {
-      setErro(e?.response?.data?.detail || e?.message || "Erro ao carregar PTS.");
+      // Authorize the requested line before loading patient details or catalogs.
+      const ptsData = await listarPTS(pacienteId, moduloId);
+      if (!Array.isArray(ptsData) || ptsData.some(item => item.paciente_id !== pacienteId || item.modulo_id !== moduloId)) {
+        throw new Error('Identidade do PTS incompatível com o prontuário.');
+      }
+      let patient; let activeLink = false;
+      try {
+        const result = await api.get(`/pacientes/${pacienteId}`, { params: { care_line: moduloId } });
+        if (result.data?.id !== pacienteId) throw new Error('Identidade do paciente incompatível.');
+        patient = result.data; activeLink = true;
+      } catch (error) {
+        // PTS read has its own historical authorization. A denied active-link lookup
+        // never enables writes; keep only identity already authorized by the PTS API.
+        if (error?.response?.status !== 403 || !ptsData.length) throw error;
+        patient = { id: pacienteId, nome: `Paciente #${pacienteId}` };
+      }
+      const activities = activeLink ? await listarAtividadesTerapeuticas(moduloId) : [];
+      if (sequence !== loadSequence.current) return;
+      setPaciente(patient); setPts(ptsData); setEligible(activeLink);
+      setAtividades(Array.isArray(activities) ? activities : []);
+      setAgendaPorObjetivo({}); setObjetivoAgendaAbertoId(null);
+      setObjetivoAbertoPTSId(null); setMostrarNovoPTS(false);
+    } catch (error) {
+      if (sequence !== loadSequence.current) return;
+      setPaciente(null); setPts([]); setAtividades([]); setEligible(false);
+      setLoadError([401,403,404].includes(error?.response?.status)
+        ? 'Acesso ao PTS não autorizado neste paciente e linha.'
+        : 'Não foi possível carregar o PTS. Tente novamente.');
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) { setLoading(false); setLoadedKey(key); }
     }
-  }
+  }, [pacienteId, moduloId]);
+
+  useEffect(() => {
+    if (Number.isInteger(pacienteId) && pacienteId > 0) carregar();
+    return () => { loadSequence.current += 1; };
+  }, [carregar, pacienteId]);
 
   function mostrarMensagem(texto) {
     setMensagem(texto);
@@ -655,16 +682,22 @@ export default function PTS() {
     );
   }
 
-  if (loading) {
+  if (loading || loadedKey !== `${pacienteId}:${moduloId}`) {
     return (
       <div style={{ padding: 24 }}>
-        <p>Carregando PTS...</p>
+        <p role="status">Carregando PTS...</p>
       </div>
     );
   }
 
+  if (loadError) return <div className={isCardio ? 'cardio-pts' : undefined} style={{ padding: 24 }}>
+    <p role="alert">{loadError}</p>
+    <Button variant="secondary" onClick={() => navigate(isCardio ? `/cardiometabolico/pacientes/${pacienteId}` : `/pacientes/${pacienteId}`)}>← Voltar</Button>
+    <Button variant="secondary" onClick={carregar}>Tentar novamente</Button>
+  </div>;
+
   return (
-    <div style={{ padding: 24 }}>
+    <div className={isCardio ? 'cardio-pts' : undefined} style={{ padding: 24 }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={headerStyle}>
           <div>
@@ -706,27 +739,28 @@ export default function PTS() {
           </Button>
         </div>
 
-        {erro && <div style={erroStyle}>{erro}</div>}
+        {erro && <div role="alert" style={erroStyle}>{erro}</div>}
+        {!eligible && <p role="status">Leitura histórica autorizada. Elegibilidade atual não confirmada; continuidade assistencial indisponível. O encerramento depende da autorização vigente.</p>}
         {mensagem && <div style={sucessoStyle}>{mensagem}</div>}
 
         {!ptsAtivo && !mostrarNovoPTS && (
           <div style={emptyStyle}>
             <h3 style={{ marginTop: 0 }}>Nenhum PTS ativo cadastrado.</h3>
             <p style={{ color: "#6b7280", marginTop: 6 }}>
-              Crie um Plano Terapêutico Singular para organizar os objetivos clínicos deste paciente.
+              {canContinue ? 'Crie um Plano Terapêutico Singular para organizar os objetivos clínicos deste paciente.' : 'Criação de PTS indisponível para o acesso atual.'}
             </p>
-            <Button onClick={() => setMostrarNovoPTS(true)}>+ Criar PTS</Button>
+            {canContinue && <Button onClick={() => setMostrarNovoPTS(true)}>+ Criar PTS</Button>}
           </div>
         )}
 
-        {mostrarNovoPTS && (
+        {canContinue && mostrarNovoPTS && (
           <div style={cardStyle}>
             <h3 style={{ marginTop: 0 }}>Novo PTS</h3>
 
             <form onSubmit={salvarPTS}>
               <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>Objetivo Geral</label>
-                <textarea
+                <label htmlFor="pts-goal" style={labelStyle}>Objetivo Geral</label>
+                <textarea id="pts-goal"
                   value={formPTS.objetivo_geral}
                   onChange={(e) =>
                     setFormPTS((prev) => ({
@@ -797,7 +831,7 @@ export default function PTS() {
               </div>
 
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                {item.status === "ATIVO" ? (
+                {canManage && (item.status === "ATIVO" ? (
                   <Button
                     variant="danger"
                     disabled={saving}
@@ -805,14 +839,14 @@ export default function PTS() {
                   >
                     Encerrar PTS
                   </Button>
-                ) : (
+                ) : (canContinue &&
                   <Button
-                    disabled={saving || Boolean(ptsAtivo)}
+                    disabled={!canContinue || saving || Boolean(ptsAtivo)}
                     onClick={() => handleReabrir(item.id)}
                   >
                     Reabrir PTS
                   </Button>
-                )}
+                ))}
               </div>
             </div>
 
@@ -843,7 +877,7 @@ export default function PTS() {
             <div style={sectionHeaderStyle}>
               <h4 style={{ margin: 0 }}>Objetivos Terapêuticos</h4>
 
-              {item.status === "ATIVO" && (
+              {canContinue && item.status === "ATIVO" && (
                 <Button
                   variant="secondary"
                   onClick={() =>
@@ -855,14 +889,14 @@ export default function PTS() {
               )}
             </div>
 
-            {objetivoAbertoPTSId === item.id && (
+            {canContinue && objetivoAbertoPTSId === item.id && (
               <form
                 onSubmit={(e) => salvarObjetivo(e, item.id)}
                 style={objetivoFormStyle}
               >
                 <div>
-                  <label style={labelStyle}>Descrição</label>
-                  <textarea
+                  <label htmlFor="pts-objective" style={labelStyle}>Descrição</label>
+                  <textarea id="pts-objective"
                     value={formObjetivo.descricao}
                     onChange={(e) =>
                       setFormObjetivo((prev) => ({
@@ -941,7 +975,7 @@ export default function PTS() {
                       variant="secondary"
                       onClick={() => abrirPlanejamento(objetivo.id)}
                     >
-                      Planejar Atividade
+                      {canContinue ? "Planejar Atividade" : "Ver planejamento"}
                     </Button>
                   </div>
 
@@ -949,7 +983,7 @@ export default function PTS() {
                     <div style={agendaBoxStyle}>
                       <h4 style={{ marginTop: 0 }}>Agenda de Cuidados</h4>
 
-                      <form onSubmit={(e) => salvarAgenda(e, item.id, objetivo.id)}>
+                      {canContinue && <form onSubmit={(e) => salvarAgenda(e, item.id, objetivo.id)}>
                         <div style={gridFormStyle}>
                           <div>
                             <label style={labelStyle}>Atividade Terapêutica</label>
@@ -1142,7 +1176,7 @@ export default function PTS() {
                             {saving ? "Salvando..." : "Salvar Planejamento"}
                           </Button>
                         </div>
-                      </form>
+                      </form>}
 
                       <div style={{ marginTop: 20 }}>
                         <h4>Planejamento Atual</h4>
@@ -1273,11 +1307,11 @@ export default function PTS() {
                                         : "sessões assistenciais criadas."}
                                     </div>
                                   </div>
-                                ) : (
+                                ) : (canContinue &&
                                   <Button
                                     variant="secondary"
                                     disabled={
-                                      saving ||
+                                      !canContinue || saving ||
                                       gerandoCronogramaId === agenda.id
                                     }
                                     onClick={() =>
@@ -1291,7 +1325,7 @@ export default function PTS() {
                                 )}
                               </div>
 
-                              {(cronogramaPorAgenda[agenda.id] || []).length > 0 && (
+                              {canContinue && (cronogramaPorAgenda[agenda.id] || []).length > 0 && (
                                 <div
                                   style={{
                                     marginTop: 16,
@@ -1429,7 +1463,7 @@ export default function PTS() {
                                 </div>
                               )}
 
-                              <div style={{ marginTop: 12 }}>
+                              {canContinue && <div style={{ marginTop: 12 }}>
                                 <Button
                                   variant="secondary"
                                   disabled={saving}
@@ -1457,8 +1491,8 @@ export default function PTS() {
                                 >
                                   Excluir Planejamento
                                 </Button>
-                              </div>
-                              {agendaFrequenciaAbertaId === agenda.id && (
+                              </div>}
+                              {canContinue && agendaFrequenciaAbertaId === agenda.id && (
                                 <form
                                   onSubmit={(e) => salvarFrequencia(e, agenda.id, objetivo.id)}
                                   style={frequenciaBoxStyle}

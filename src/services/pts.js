@@ -1,7 +1,7 @@
 import api from "./api";
 
-export async function listarPTS(pacienteId) {
-  const res = await api.get(`/pts/paciente/${pacienteId}`);
+export async function listarPTS(pacienteId, moduloId) {
+  const res = await api.get(`/pts/paciente/${pacienteId}`, { params: moduloId ? { modulo_id: moduloId } : {} });
   return res.data;
 }
 
@@ -43,4 +43,14 @@ export async function encerrarPTS(ptsId) {
 export async function reabrirPTS(ptsId) {
   const res = await api.put(`/pts/${ptsId}/reabrir`);
   return res.data;
+}
+
+// UI affordance only. Persisted resource authorization remains on the backend.
+export function canReadPTS(user, moduleId) {
+  const role = (user?.perfil || '').trim().toUpperCase();
+  if (['ADMIN', 'ADMINISTRADOR'].includes(role)) return true;
+  if (!user?.clinica_id) return false;
+  if (['ADMIN_CLINICA', 'SUPORTE'].includes(role)) return true;
+  return role === 'PROFISSIONAL' && Boolean(user?.profissional_id)
+    && user?.modulos?.some(module => Number(module.id) === moduleId);
 }

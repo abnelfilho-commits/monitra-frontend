@@ -12,6 +12,8 @@ import Button from '../../components/ui/Button';
 import GraficosCardiometabolico from './GraficosCardiometabolico';
 import TimelineCardiometabolico from './TimelineCardiometabolico';
 import './PacienteCardiometabolico.css';
+import { useAuth } from '../../context/AuthContext';
+import { canReadPTS } from '../../services/pts';
 
 const risks = { critico: ['Crítico', 'danger'], alto: ['Alto', 'danger'], moderado: ['Moderado', 'warning'], baixo: ['Baixo', 'success'] };
 const continuities = { REGULAR: ['Regular', 'success'], ATENCAO: ['Atenção', 'warning'], CRITICA: ['Crítica', 'danger'], NAO_INICIADA: ['Não iniciada', 'neutral'] };
@@ -28,6 +30,7 @@ function Badge({ label, value, tone }) {
 
 export default function PacienteCardiometabolico() {
   const { id } = useParams();
+  const { user } = useAuth();
   const navigate = useCareLineNavigate();
   const [diagnosticos, setDiagnosticos] = useState([]);
   const [paciente, setPaciente] = useState(null);
@@ -56,6 +59,7 @@ export default function PacienteCardiometabolico() {
         <Button variant="secondary" onClick={() => navigate('/cardiometabolico/pacientes')}>← Voltar</Button>
         <Button variant="secondary" onClick={() => navigate(`/cardiometabolico/pacientes/${id}/registro-diario`)}>+ Registro diário</Button>
         <Button variant="secondary" onClick={() => navigate(`/pacientes/${id}/diagnosticos/novo?care_line=CARDIO`)}>+ Diagnóstico</Button>
+        {canReadPTS(user, 2) && <Button variant="secondary" onClick={() => navigate(`/cardiometabolico/pacientes/${id}/pts`)}>PTS</Button>}
         <Button variant="secondary" onClick={() => navigate(`/cardiometabolico/pacientes/${id}/intervencao`)}>+ Nova intervenção</Button>
         <ReportDownload patientId={id} careLine="CARDIO" />
       </nav>

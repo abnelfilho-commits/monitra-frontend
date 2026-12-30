@@ -1,0 +1,8 @@
+.cardio-pts { color: #1f2937; overflow-wrap: anywhere; }
+.cardio-pts h2 { color: #0f172a; font-size: 26px; }
+.cardio-pts button:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+@media (max-width: 700px) {
+  div:has(> main > .cardio-pts) { grid-template-columns: minmax(0,1fr) !important; }
+  div:has(> main > .cardio-pts) > aside { border-right: 0 !important; border-bottom: 1px solid #e5e7eb; }
+  div:has(> main > .cardio-pts) > aside img { max-width: 100%; }
+}
