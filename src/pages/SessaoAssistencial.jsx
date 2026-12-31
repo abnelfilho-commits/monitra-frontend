@@ -1,6 +1,6 @@
 import useCareLineNavigate from "../hooks/useCareLineNavigate";
 import { useAuth } from "../context/AuthContext";
-import { cardioDetail, cardioScope, cardioToday } from "./cardiometabolico/cardioAgenda";
+import { sessionDetail, sessionScope, cardioToday } from "./cardiometabolico/cardioAgenda";
 import SummaryCard from "../components/assistencial/SummaryCard";
 import ProgressCard from "../components/assistencial/ProgressCard";
 
@@ -10,7 +10,6 @@ import { useParams,
   useLocation } from "react-router-dom";
 
 import Button from "../components/ui/Button";
-import { obterSessaoAssistencial } from "../services/sessoesAssistenciais";
 
 function formatarData(valor) {
   if (!valor) return "-";
@@ -231,13 +230,15 @@ function LinhaInformacao({ label, valor }) {
 export default function SessaoAssistencial() {
   const { sessaoId } = useParams();
   const { user } = useAuth();
-  const { search } = useLocation();
-  const scope = cardioScope(new URLSearchParams(search), user);
+  const { search, state } = useLocation();
+  const scope = sessionScope(new URLSearchParams(search), user);
   if (scope === "denied") return <p role="alert">Sessão indisponível para esta linha.</p>;
-  return <SessionView key={`${scope}:${sessaoId}`} sessaoId={sessaoId} cardio={scope === "CARDIO"} />;
+  const source = scope === "NEURO" && state?.returnEventId ? "NEURO_HISTORY" : scope;
+  return <SessionView key={`${user?.id}:${source}:${sessaoId}`} sessaoId={sessaoId} scope={source} />;
 }
 
-function SessionView({ sessaoId, cardio }) {
+function SessionView({ sessaoId, scope }) {
+  const cardio = scope === "CARDIO";
   const navigate = useCareLineNavigate();
   const location = useLocation();
 
@@ -250,7 +251,7 @@ function SessionView({ sessaoId, cardio }) {
 
     async function carregar() {
       try {
-        const resposta = await (cardio ? cardioDetail : obterSessaoAssistencial)(Number(sessaoId));
+        const resposta = await sessionDetail(Number(sessaoId), scope);
 
         if (ativo) {
           setDados(resposta);
@@ -275,7 +276,7 @@ function SessionView({ sessaoId, cardio }) {
     return () => {
       ativo = false;
     };
-  }, [sessaoId, cardio]);
+  }, [sessaoId, cardio, scope]);
 
   const status = useMemo(
     () => badgeStatus(dados?.sessao?.status),
@@ -392,6 +393,8 @@ function SessionView({ sessaoId, cardio }) {
     proxima_sessao: proximaSessao,
   } = dados;
 
+  const planned = cardio && sessao.duracao_minutos == null && sessao.duracao_segundos == null &&
+    ["AGENDADA", "CONFIRMADA", "EM_ANDAMENTO"].includes(sessao.status);
   const contextual = Boolean(dados.contexto);
   const journey = contextual ? `/saude-mental/pessoas/${dados.pessoa.id}/contextos/${dados.contexto.id}?instituicao_id=${dados.contexto.instituicao_id}` : null;
   const suffix = contextual ? "?espaco=saude-mental" : "";
@@ -511,8 +514,8 @@ function SessionView({ sessaoId, cardio }) {
           />
 
           <LinhaInformacao
-            label="Duração"
-            valor={formatarDuracao(sessao)}
+            label={planned ? "Duração planejada" : "Duração"}
+            valor={formatarDuracao(planned ? { duracao_minutos: dados.plannedMinutes } : sessao)}
           />
 
           <LinhaInformacao

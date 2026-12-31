@@ -4,6 +4,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const front = 'http://127.0.0.1:5198';
 const api = 'http://127.0.0.1:5199';
 const out = process.env.COCKPIT_ARTIFACTS;
+const isolation = process.argv.includes('--fix-02');
 const review = process.argv.includes('--fix-01');
 const today = '2026-12-30', tomorrow = '2026-12-31';
 const dashboard = '/dashboard?care_line=2', agenda = '/agenda-assistencial?care_line=2';
@@ -26,6 +27,7 @@ const rows = [
   row(12,'Excluir','REALIZADA','2026-12-29',null), row(13,'Excluir','REAGENDADA',today,null),
   row(14,'Excluir','CANCELADA',today,null),
 ];
+const samePatient = {...session, id:91, numero_sessao:2, atividade:'Acompanhamento Neuro'};
 const mental = {...row(90,'Somente Mental','AGENDADA','2099-01-01',null),contexto:{id:1},pode_registrar:false};
 const neuro = row(91,'Somente Neuro','AGENDADA','2099-01-01',null);
 const data = {
@@ -46,6 +48,7 @@ const data = {
     await page.addInitScript(()=>localStorage.setItem('access_token','synthetic-only'));
     let mode='ready', role='PROFISSIONAL', modules=[1,2], passed=0;
     const calls=[], errors=[], held=[];
+    let notifyHeld;
     const pass = label=>console.log('PASS',++passed,label);
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*', async route=>{
@@ -61,6 +64,16 @@ const data = {
         : send({composition:data},mode==='populationError'?500:200);
       if (u.pathname==='/cardiometabolico/dashboard-analytics') return send(data);
       if (u.pathname===personal) {
+        if (isolation) {
+          if (!u.search) return send([mental,samePatient,session]);
+          if (u.search==='?care_line=NEURO') {
+            if (mode==='holdNeuro') await new Promise(resolve=>{held.push(resolve);notifyHeld()});
+            return send(mode==='emptyNeuro'?[]:[samePatient]);
+          }
+          if (u.search==='?care_line=CARDIO') return send([{...session,duracao_minutos:mode==='missing'?null:30}]);
+          return send({},400);
+        }
+        if (review && mode==='neuro' && u.search==='?care_line=NEURO') return send([samePatient]);
         if (!u.search) return send([mental,neuro]);
         if (u.search==='?care_line=NEURO') return send([neuro]);
         if (u.search!=='?care_line=CARDIO') return send({},400);
@@ -70,16 +83,18 @@ const data = {
         return send(mode==='empty'?[]:mode==='mixed'?[mental,...rows]:mode==='wrongLine'?[{...neuro,modulo_id:1}]:rows);
       }
       if (u.pathname.startsWith('/sessoes-assistenciais/')) {
-        if (review && u.pathname==='/sessoes-assistenciais/35') {
+        if ((review || isolation) && ['/sessoes-assistenciais/35','/sessoes-assistenciais/91'].includes(u.pathname)) {
+          const selected=u.pathname.endsWith('/91') ? samePatient : session;
           const mentalDetail=mode==='mental';
           const person={id:mode==='wrongPatient'?999:session.paciente_id,nome:session.paciente};
           return send({
-            sessao:{id:mode==='wrongId'?999:session.id,numero:session.numero_sessao,status:session.status,
-              data:session.data_agendada,hora_inicio:session.hora_inicio,hora_fim:session.hora_fim,duracao_minutos:30},
+            sessao:{id:mode==='wrongId'?999:selected.id,numero:selected.numero_sessao,status:mode==='actual'?'REALIZADA':selected.status,
+              data:session.data_agendada,hora_inicio:session.hora_inicio,hora_fim:session.hora_fim,
+              duracao_minutos:mode==='actual'?18:null,duracao_segundos:mode==='actual'?1080:null},
             paciente:mentalDetail?null:person,pessoa:mentalDetail?person:null,
             contexto:mentalDetail?{id:6,instituicao:'Instituição sintética',instituicao_id:4,pts_id:70}:null,
             pode_registrar:mentalDetail?false:null,
-            atividade:{id:12,nome:mode==='ready'?session.atividade:'Atividade sintética'},
+            atividade:{id:12,nome:selected.atividade},
             profissional:{id:70,nome:'Alex Demonstrativo',ocupacao:'Profissional demonstrativo'},
             avaliacoes:[],intervencoes:[],
             resumo:{titulo:'Sessão nº 5',descricao:'Sessão nº 5 de acompanhamento para Pessoa demonstrativa E.',
@@ -113,6 +128,87 @@ const data = {
         await page.screenshot({path:out+'/'+name+'-'+width+'.png'});
       } else if(out) await page.screenshot({path:out+'/'+name+'-'+width+'.png',fullPage:true});
     };
+    if (isolation) {
+      const neuroAgenda='/agenda-assistencial?care_line=1';
+      const sessionPath='/sessoes-assistenciais/35';
+      const visible=text=>page.getByText(text,{exact:true}).first().waitFor();
+      const absent=async text=>assert.equal(await page.getByText(text,{exact:true}).count(),0);
+      for (const line of [1,2]) {
+        modules=[line];
+        await go(line===1?neuroAgenda:agenda);
+        await visible(line===1?samePatient.atividade:session.paciente);
+        assert.equal(calls.at(-1),personal+'?care_line='+(line===1?'NEURO':'CARDIO'));
+        await go(line===1?agenda:neuroAgenda);
+        await visible('Agenda indisponível para esta linha.');
+        pass('single module '+line);
+      }
+      modules=[1,2];
+      mode='emptyNeuro';
+      await go(neuroAgenda);
+      await visible('Nenhum próximo atendimento agendado.');
+      await readonly();pass('empty Neuro without Cardio actions');
+      mode='ready';
+      await go('/dashboard?care_line=1');
+      const selector=page.getByRole('combobox',{name:'Linha de Cuidado ativa'});
+      await page.getByText(session.paciente,{exact:false}).first().waitFor();
+      await selector.selectOption('2');await ready();await readonly();
+      await selector.selectOption('1');await page.getByText(session.paciente,{exact:false}).first().waitFor();
+      assert.equal(await schedule.count(),0);
+      pass('Neuro Cardio Neuro');
+      await go(neuroAgenda);await visible(samePatient.atividade);
+      await page.reload();await visible(samePatient.atividade);
+      assert.equal(await button('Registrar Atendimento').count(),1);
+      await button('Registrar Atendimento').click();
+      await visible('Objetivo desta sessão');
+      url('/sessoes-assistenciais/91/executar?care_line=1');pass('Neuro reload and legitimate registration form');
+      for (const path of [sessionPath+'?care_line=1',sessionPath+'/executar?care_line=1',
+          sessionPath+'/executar?care_line=2',sessionPath+'/executar',
+          '/sessoes-assistenciais/91?care_line=2',sessionPath+'?care_line=1&care_line=2']) {
+        const start=calls.length;
+        await go(path);
+        await page.getByText(/indisponível para esta linha|indisponível na sua agenda/).first().waitFor();
+        assert.ok(!calls.slice(start).some(c=>/^\/sessoes-assistenciais\/\d+/.test(c)));
+        await readonly();pass('blocked '+path);
+      }
+      await go('/agenda-assistencial?espaco=saude-mental');
+      await page.getByText(mental.paciente,{exact:false}).first().waitFor();
+      assert.equal(await page.getByText(session.paciente,{exact:false}).count(),0);
+      assert.ok(await button('Registrar Atendimento').isDisabled());pass('context only');
+      await go('/agenda-assistencial');await visible(samePatient.atividade);
+      assert.equal(await button('Registrar Atendimento').count(),2);
+      assert.equal(await button('Visualizar Sessão').count(),3);pass('shared agenda Cardio read-only');
+      const requested=new Promise(resolve=>{notifyHeld=resolve});
+      mode='holdNeuro';
+      await go(neuroAgenda);
+      const switchLine=async line=>page.evaluate(value=>{
+        window.history.pushState({},'', '/agenda-assistencial?care_line='+value);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      },line);
+      await page.getByText(/Carregando Agenda Assistencial/).first().waitFor();
+      await requested;assert.ok(held.length);
+      await switchLine(2);await ready();
+      mode='ready';held.splice(0).forEach(resolve=>resolve());
+      await switchLine(1);await visible(samePatient.atividade);await absent(mental.paciente);
+      assert.equal(await button('Visualizar Sessão').count(),1);pass('late response and scoped remount');
+      for (const width of [1440,390]) {
+        await page.setViewportSize({width,height:1000});
+        if(out) await page.screenshot({path:out+'/agenda-neuro-'+width+'.png',fullPage:true});
+        await switchLine(2);await ready();await readonly();
+        if(out) await page.screenshot({path:out+'/agenda-cardio-'+width+'.png',fullPage:true});
+        await go(sessionPath+'?care_line=2');await visible('Duração planejada');await visible('30 minutos');
+        await readonly();
+        if(out) await page.screenshot({path:out+'/sessao-cardio-'+width+'.png',fullPage:true});
+        pass('planned duration and read-only '+width);
+        await go(neuroAgenda);await visible(samePatient.atividade);
+      }
+      for (mode of ['missing','actual']) {
+        await go(sessionPath+'?care_line=2');
+        await visible(mode==='actual'?'18 minutos':'Não informada');
+        await absent('30 minutos');pass('duration '+mode);
+      }
+      assert.deepEqual(errors,[]);pass('no browser errors or writes');
+      return;
+    }
     if (review) {
       for (const path of ['/cardiometabolico','/cardiometabolico?care_line=2']) {
         const start=calls.length;
@@ -140,8 +236,8 @@ const data = {
       const detail='/sessoes-assistenciais/35';
       for (const [context,query] of [['ready','?care_line=2'],['neuro','?care_line=1'],['mental','?espaco=saude-mental']]) {
         mode=context;
-        await go(detail+query);
-        await page.getByRole('heading',{name:'Sessão nº 5',level:1,exact:true}).waitFor();
+        await go((context==='neuro'?'/sessoes-assistenciais/91':detail)+query);
+        await page.getByRole('heading',{name:context==='neuro'?'Sessão nº 2':'Sessão nº 5',level:1,exact:true}).waitFor();
         const cardio=context==='ready';
         const card=page.locator('section').filter({has:page.getByRole('heading',{
           name:cardio?'Execução do planejamento':'Evolução do Plano Terapêutico',exact:true})});
@@ -149,7 +245,7 @@ const data = {
         assert.deepEqual(await card.locator('span').allTextContents(),cardio?['Início','Total planejado']:['Início do plano','Conclusão']);
         assert.ok(await card.getByText('16,7%',{exact:true}).isVisible());
         assert.equal(await card.locator('div[style*="width: 16.7%"]').count(),1);
-        pass('session 5, completed 1/6 and percentage '+context);
+        pass('completed 1/6 and percentage '+context);
         if (cardio) for (const width of [1440,390]) {
           await page.setViewportSize({width,height:1000});
           await capture('sessao',width);

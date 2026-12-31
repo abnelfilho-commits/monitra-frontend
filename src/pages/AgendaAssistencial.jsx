@@ -1,15 +1,12 @@
 import { useLocation, useSearchParams } from "react-router-dom";
 import useCareLineNavigate from "../hooks/useCareLineNavigate";
 import { useAuth } from "../context/AuthContext";
-import { cardioDays, cardioScope, cardioSessions } from "./cardiometabolico/cardioAgenda";
+import { cardioDays, sessionScope, agendaSessions } from "./cardiometabolico/cardioAgenda";
 import CardWidget from "../components/ui/CardWidget";
 import "./cardiometabolico/CardioAgenda.css";
 import Button from "../components/ui/Button";
 
 import { useEffect, useMemo, useState } from "react";
-
-
-import { listarMinhasSessoesAssistenciais } from "../services/sessoesAssistenciais";
 
 function formatarData(data) {
   if (!data) return "—";
@@ -27,12 +24,15 @@ function formatarHora(hora) {
 export default function AgendaAssistencial({ compactCardio = false }) {
   const { user } = useAuth();
   const [params] = useSearchParams();
-  const scope = cardioScope(params, user);
-  if (scope === "denied" || (compactCardio && !scope)) return <p role="alert">Agenda indisponível para esta linha.</p>;
-  return <Agenda key={scope || "shared"} cardio={scope === "CARDIO"} compact={compactCardio} />;
+  const scope = sessionScope(params, user);
+  if (scope === "denied" || scope === "NEURO_HISTORY" || (compactCardio && scope !== "CARDIO")) return <p role="alert">Agenda indisponível para esta linha.</p>;
+  const hasCardio = user?.modulos?.some(module => String(module.id) === "2");
+  const hasNeuro = user?.modulos?.some(module => String(module.id) === "1");
+  return <Agenda key={`${user?.id}:${scope}:${hasCardio}:${hasNeuro}`} scope={scope}
+    hasCardio={hasCardio} hasNeuro={hasNeuro} compact={compactCardio} />;
 }
 
-function Agenda({ cardio, compact }) {
+function Agenda({ scope, hasCardio, hasNeuro, compact }) {
   const navigate = useCareLineNavigate();
   const { state } = useLocation();
   const [params] = useSearchParams();
@@ -45,7 +45,7 @@ function Agenda({ cardio, compact }) {
 
   useEffect(() => {
     let active = true;
-    const request = cardio ? cardioSessions() : listarMinhasSessoesAssistenciais();
+    const request = agendaSessions(scope, hasCardio, hasNeuro);
     request.then(data => {
       if (active) setSessoes(Array.isArray(data) ? data : []);
     }).catch(() => {
@@ -54,9 +54,9 @@ function Agenda({ cardio, compact }) {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [cardio]);
+  }, [scope, hasCardio, hasNeuro]);
 
-  if (cardio) return <CardioSchedule {...{ sessoes, loading, erro, compact, navigate }} />;
+  if (scope === "CARDIO") return <CardioSchedule {...{ sessoes, loading, erro, compact, navigate }} />;
   return <SharedSchedule {...{ sessoes, loading, erro, navigate, mentalSpace, ptsOrigin }} />;
 }
 
@@ -157,14 +157,14 @@ function SharedSchedule({ sessoes, loading, erro, navigate, mentalSpace, ptsOrig
             type="button"
             onClick={() =>
               navigate(
-                `/sessoes-assistenciais/${sessao.id}${sessao.contexto ? "?espaco=saude-mental" : ""}`
+                `/sessoes-assistenciais/${sessao.id}${sessao.contexto ? "?espaco=saude-mental" : sessao.cardioReadOnly ? "?care_line=2" : ""}`
               )
             }
           >
             Visualizar Sessão
           </button>
 
-          <button
+          {!sessao.readOnly && <button
             type="button"
             disabled={sessao.pode_registrar === false}
             onClick={() =>
@@ -174,7 +174,7 @@ function SharedSchedule({ sessoes, loading, erro, navigate, mentalSpace, ptsOrig
             }
           >
             Registrar Atendimento
-          </button>
+          </button>}
         </div>
       </div>
     );

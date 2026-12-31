@@ -1,6 +1,8 @@
 import useCareLineNavigate from "../hooks/useCareLineNavigate";
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { sessionDetail, sessionScope } from "./cardiometabolico/cardioAgenda";
+import { useParams, useSearchParams } from "react-router-dom";
 
 import ClinicalEventTypeCards from "../components/clinical/ClinicalEventTypeCards";
 import ClinicalFooter from "../components/clinical/ClinicalFooter";
@@ -9,7 +11,6 @@ import ClinicalSection from "../components/clinical/ClinicalSection";
 import ClinicalSummaryCard from "../components/clinical/ClinicalSummaryCard";
 
 import {
-  obterSessaoAssistencial,
   confirmarSessaoAssistencial,
   iniciarSessaoAssistencial,
   registrarAtendimento,
@@ -86,6 +87,16 @@ function formatarHora(hora) {
 
 export default function ExecutarSessaoAssistencial() {
   const { sessaoId } = useParams();
+  const { user } = useAuth();
+  const [params] = useSearchParams();
+  const scope = sessionScope(params, user);
+  if (scope && scope !== "NEURO" && scope !== "MENTAL") {
+    return <p role="alert">Registro indisponível para esta linha.</p>;
+  }
+  return <Execution key={`${user?.id}:${scope}:${sessaoId}`} sessaoId={sessaoId} scope={scope} />;
+}
+
+function Execution({ sessaoId, scope }) {
   const navigate = useCareLineNavigate();
 
   const [dados, setDados] = useState(null);
@@ -112,7 +123,7 @@ export default function ExecutarSessaoAssistencial() {
       setErro("");
 
       try {
-        const resposta = await obterSessaoAssistencial(sessaoId);
+        const resposta = await sessionDetail(Number(sessaoId), scope || "NEURO");
 
         if (ativo) {
           setDados(resposta);
@@ -137,7 +148,7 @@ export default function ExecutarSessaoAssistencial() {
     return () => {
       ativo = false;
     };
-  }, [sessaoId]);
+  }, [sessaoId, scope]);
 
   const paciente = dados?.paciente;
   const contextual = Boolean(dados?.contexto);
