@@ -1,4 +1,4 @@
-export default function ProgressCard({ resumo }) {
+export default function ProgressCard({ resumo, planningProgress = false }) {
   if (!resumo) return null;
 
   const percentual = Number(
@@ -46,7 +46,7 @@ export default function ProgressCard({ resumo }) {
               color: "#0f172a",
             }}
           >
-            Evolução do Plano Terapêutico
+            {planningProgress ? "Execução do planejamento" : "Evolução do Plano Terapêutico"}
           </h3>
 
           <p
@@ -56,10 +56,11 @@ export default function ProgressCard({ resumo }) {
               fontSize: 14,
             }}
           >
-            Sessão {resumo.sessoes_realizadas} de{" "}
-            {resumo.total_sessoes}
+            {planningProgress
+              ? `${resumo.sessoes_realizadas} de ${resumo.total_sessoes} sessões realizadas`
+              : `Sessão ${resumo.sessoes_realizadas} de ${resumo.total_sessoes}`}
           </p>
-          <p
+          {!planningProgress && <p
             style={{
                 margin: "4px 0 0",
                 color: "#64748b",
@@ -67,7 +68,7 @@ export default function ProgressCard({ resumo }) {
             }}
           >
             {resumo.sessoes_realizadas} sessões realizadas
-          </p>
+          </p>}
         </div>
 
         <div
@@ -120,8 +121,8 @@ export default function ProgressCard({ resumo }) {
           color: "#64748b",
         }}
       >
-        <span>Início do plano</span>
-        <span>Conclusão</span>
+        <span>{planningProgress ? "Início" : "Início do plano"}</span>
+        <span>{planningProgress ? "Total planejado" : "Conclusão"}</span>
       </div>
     </section>
   );

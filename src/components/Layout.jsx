@@ -142,14 +142,14 @@ export default function Layout() {
               <>
                 <ItemMenu
                   label={isProfissional ? "Cockpit Assistencial" : "Dashboard Cardio"}
-                  to={isProfissional ? "/dashboard" : "/cardiometabolico"}
-                  active={pathname === "/cardiometabolico"}
+                  to={isProfissional ? "/dashboard?care_line=2" : "/cardiometabolico"}
+                  active={pathname === "/cardiometabolico" || (isProfissional && pathname === "/dashboard")}
                   onClick={go}
                 />
 
                 <ItemMenu
                   label="Pacientes"
-                  to="/cardiometabolico/pacientes"
+                  to={isProfissional ? "/cardiometabolico/pacientes?care_line=2" : "/cardiometabolico/pacientes"}
                   active={pathname.startsWith("/cardiometabolico/pacientes")}
                   onClick={go}
                 />

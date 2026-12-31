@@ -54,12 +54,13 @@ function RecentActivity({ events }) {
   </article>)}</div> : <p>Nenhum evento encontrado.</p>;
 }
 
-export default function CardioProfessionalCockpit({ data, name, loading, error, offset, onPage, onPatient }) {
+export default function CardioProfessionalCockpit({ data, name, loading, error, offset, onPage, onPatient, agenda }) {
   const invalid = !loading && !error && !validComposition(data);
   return <PageLayout><div className="cardio-v2">
     {!loading && !error && !invalid ? <WelcomeWidget
-      nome={name} totalPacientes={data.indicadores.total_pacientes} totalPrioridades={data.pagination.total}
+      timeZone="America/Cuiaba" nome={name} totalPacientes={data.indicadores.total_pacientes} totalPrioridades={data.pagination.total}
     /> : <PageHeader title="Cockpit Assistencial" description="Linha ativa: Cardiometabólico" />}
+    {agenda}
     {error || invalid ? <div className="cardio-v2-state" role="alert">
       <p>Não foi possível carregar o Cockpit.</p>
       <p>Os dados da população não estão disponíveis neste momento.</p>

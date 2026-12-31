@@ -111,8 +111,13 @@ const base = {
   hold=true;await page.goto(FRONT+'/tests/fixtures/cardio-management.html');await page.getByText('Carregando Cockpit...').waitFor();assert.equal(await page.locator('.stat-card').count(),0);hold=false;release();await page.getByRole('heading',{name:'Visão Executiva',exact:true}).waitFor();
  });
  await check('professional flow and UI remain independent',async()=>{
-  role='PROFISSIONAL';data=structuredClone(base);await page.goto(FRONT+'/tests/fixtures/cardio-management.html');await page.locator('.cardio-v2').waitFor();assert.equal(await page.locator('.cardio-management').count(),0);assert.match(calls.at(-1),/cockpit\/profissional\?care_line=2&offset=0&limit=20/);
-  for(const path of ['src/pages/cardiometabolico/CardioProfessionalCockpit.jsx','src/pages/cardiometabolico/CardioProfessionalCockpit.css','src/pages/cardiometabolico/TimelineCardiometabolico.jsx','src/hooks/useCareLineNavigate.js'])assert.equal(fs.readFileSync(path,'utf8'),execFileSync('git',['show',`HEAD:${path}`],{encoding:'utf8'}));
+  const before=calls.length;
+  role='PROFISSIONAL';data=structuredClone(base);await page.goto(FRONT+'/tests/fixtures/cardio-management.html');
+  await page.getByText('Panorama da população',{exact:true}).waitFor();
+  await page.getByText('Nenhuma sessão na Agenda Assistencial.',{exact:true}).waitFor();
+  assert.equal(await page.locator('.cardio-management').count(),0);
+  assert.deepEqual(calls.slice(before).sort(),['/cockpit/profissional?care_line=2&offset=0&limit=20','/me','/sessoes-assistenciais/minhas?care_line=CARDIO']);
+  for(const path of ['src/pages/cardiometabolico/CardioManagementCockpit.jsx','src/pages/cardiometabolico/CardioProfessionalCockpit.css','src/pages/cardiometabolico/TimelineCardiometabolico.jsx','src/hooks/useCareLineNavigate.js'])assert.equal(fs.readFileSync(path,'utf8'),execFileSync('git',['show',`HEAD:${path}`],{encoding:'utf8'}));
  });
  await check('integrated application route and shell',async()=>{
   role='ADMIN';data=structuredClone(base);
@@ -126,7 +131,8 @@ const base = {
   }
  });
  assert.deepEqual(errors,[]);
- assert.ok(calls.every(c=>c==='/me'||c.startsWith('/cardiometabolico/dashboard-analytics?')||c.startsWith('/cockpit/profissional?')));
+ assert.equal(calls.filter(c=>c==='/sessoes-assistenciais/minhas?care_line=CARDIO').length,1);
+ assert.ok(calls.every(c=>c==='/me'||c==='/sessoes-assistenciais/minhas?care_line=CARDIO'||c.startsWith('/cardiometabolico/dashboard-analytics?')||c.startsWith('/cockpit/profissional?')));
  console.log(`TOTAL ${passed} PASS; 0 FAIL; synthetic data only`);
  }catch(e){console.log({calls,errors,body:await page.locator('body').innerText()});throw e;}finally{if(release)release();await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -1,0 +1,29 @@
+.cardio-agenda, .cardio-session { color: #172b3a; min-width: 0; overflow-wrap: anywhere; }
+.cardio-agenda.ca-full { max-width: 1060px; margin: auto; padding: 24px; }
+.ca-full > button { margin-bottom: 18px; }
+.cardio-agenda dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin: 0; }
+.cardio-agenda dl div { border: 1px solid #dce7ef; border-radius: 14px; background: #f7faff; padding: 14px 18px; }
+.cardio-agenda dl div:nth-child(2) { background: #f0fdfa; border-color: #c7ede4; color: #065f46; }
+.cardio-agenda dt, .cardio-agenda small, .cardio-agenda .ca-muted { font-size: 14px; color: #526574; }
+.cardio-agenda dd { margin: 5px 0 0; font-size: 28px; font-weight: 700; line-height: 1.2; }
+.cardio-agenda h3 { margin: 22px 0 8px; font-size: 17px; }
+.cardio-agenda ul { padding: 0; margin: 0; list-style: none; }
+.cardio-agenda li { display: grid; grid-template-columns: 115px minmax(0,1fr) auto auto; align-items: center; gap: 16px; padding: 13px 0; border-top: 1px solid #e5ebf0; }
+.cardio-agenda small { display: block; font-weight: 400; }
+.cardio-agenda .ca-time { color: #194f89; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cardio-agenda .ca-status { border-radius: 20px; padding: 4px 10px; font-size: 13px; font-weight: 600; color: #334155; background: #f1f5f9; }
+.cardio-agenda [data-status="REALIZADA"] { color: #065f46; background: #d1fae5; }
+.cardio-agenda [data-status="CONFIRMADA"], .cardio-agenda [data-status="EM_ANDAMENTO"] { color: #1e40af; background: #dbeafe; }
+.cardio-agenda [role="alert"] { color: #991b1b; }
+@media (max-width: 1000px) {
+  div:has(> main :is(.cardio-agenda, .cardio-session)) { grid-template-columns: minmax(0,1fr) !important; }
+  div:has(> main :is(.cardio-agenda, .cardio-session)) > aside { border-right: 0 !important; border-bottom: 1px solid #e5e7eb; }
+}
+@media (max-width: 700px) {
+  .cardio-agenda.ca-full { padding: 16px; }
+  .cardio-agenda li { grid-template-columns: 1fr auto; gap: 10px; }
+  .cardio-agenda .ca-person { grid-row: 2; grid-column: 1 / -1; }
+  .cardio-agenda li button { grid-column: 1 / -1; min-height: 44px; }
+  .cardio-agenda dl div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .cardio-agenda dd { margin: 0; font-size: 24px; }
+}

@@ -3,8 +3,10 @@ import WidgetGrid from "../../../../components/layouts/WidgetGrid";
 import StatCard from "../../../../components/ui/StatCard";
 import "./WelcomeWidget.css";
 
-function obterSaudacao() {
-  const hora = new Date().getHours();
+function obterSaudacao(timeZone) {
+  const hora = timeZone
+    ? Number(new Intl.DateTimeFormat("pt-BR", { timeZone, hour: "numeric", hourCycle: "h23" }).format(new Date()))
+    : new Date().getHours();
 
   if (hora < 12) {
     return {
@@ -26,8 +28,9 @@ function obterSaudacao() {
   };
 }
 
-function formatarDataAtual() {
+function formatarDataAtual(timeZone) {
   const dataFormatada = new Date().toLocaleDateString("pt-BR", {
+    timeZone,
     weekday: "long",
     day: "2-digit",
     month: "long",
@@ -44,9 +47,10 @@ export default function WelcomeWidget({
   nome = "Profissional",
   totalPacientes = 0,
   totalPrioridades = 0,
+  timeZone,
 }) {
-  const saudacao = obterSaudacao();
-  const dataAtual = formatarDataAtual();
+  const saudacao = obterSaudacao(timeZone);
+  const dataAtual = formatarDataAtual(timeZone);
 
   const primeiroNome =
     nome?.trim()?.split(" ")[0] || "Profissional";

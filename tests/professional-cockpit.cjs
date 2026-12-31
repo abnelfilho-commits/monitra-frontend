@@ -49,7 +49,9 @@ const cardio={care_line:'CARDIO',composition:{indicadores:{total_pacientes:3,cri
   await page.getByRole('heading',{name:'Synthetic Cardio',exact:true}).first().waitFor();
   assert.equal(await page.getByRole('heading',{name:'Synthetic Neuro',exact:true}).count(),0);
   assert.ok(requests.slice(before).some(r=>r.includes('care_line=2')));
-  assert.ok(!requests.slice(before).some(r=>/sessoes|pts|agenda|analytics/.test(r)));
+  const scoped=requests.slice(before).filter(r=>r.startsWith('/sessoes-assistenciais'));
+  assert.ok(scoped.length && scoped.every(r=>r==='/sessoes-assistenciais/minhas?care_line=CARDIO'));
+  assert.ok(!requests.slice(before).some(r=>/pts|agenda|analytics/.test(r)));
   for(const name of ['PTS','Planejamento PTS','Agenda','Sessões Assistenciais'])assert.equal(await page.getByRole('button',{name,exact:true}).count(),0);
   assert.equal(await page.getByText('Tendência: indisponível',{exact:true}).count(),0);passed++;
   await page.getByRole('button',{name:'Ver prontuário',exact:true}).click();
@@ -262,7 +264,8 @@ const cardio={care_line:'CARDIO',composition:{indicadores:{total_pacientes:3,cri
    assert.equal(result.state.marker,'preserved');assert.equal(result.state.returnTo,cfg.expectedReturn);passed++;
   }
   await page.route('**/sessoes-assistenciais/91',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({sessao:{id:91,numero:1,data:'2026-09-21',status:'AGENDADA'},paciente:{id:11,nome:'Synthetic Neuro'},avaliacoes:[],intervencoes:[]})}));
-  // Cardio query is a navigation-only fixture, not a Cardio sessions capability.
+  // The Cardio detail must also belong to the scoped personal agenda.
+  sessionRows=[{...sessionRows[0],paciente_id:11}];
   for(const [returnTo,label] of [['/dashboard?care_line=1','← Voltar para Cockpit'],['/dashboard?care_line=2','← Voltar para Cockpit'],['/agenda-assistencial?care_line=1','← Voltar para Agenda']]){
    navigationCase={session:true,modules:[1,2],source:'?care_line='+new URL(returnTo,FRONT).searchParams.get('care_line'),returnTo};
    await page.goto(FRONT+'/__navigation-test');

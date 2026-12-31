@@ -1,4 +1,6 @@
 import useCareLineNavigate from "../hooks/useCareLineNavigate";
+import { useAuth } from "../context/AuthContext";
+import { cardioDetail, cardioScope, cardioToday } from "./cardiometabolico/cardioAgenda";
 import SummaryCard from "../components/assistencial/SummaryCard";
 import ProgressCard from "../components/assistencial/ProgressCard";
 
@@ -30,10 +32,10 @@ function formatarHora(valor) {
   return String(valor).slice(0, 5);
 }
 
-function calcularDiasAte(data) {
+function calcularDiasAte(data, cardio) {
   if (!data) return null;
 
-  const hoje = new Date();
+  const hoje = cardio ? new Date(`${cardioToday()}T00:00:00`) : new Date();
   hoje.setHours(0, 0, 0, 0);
 
   const destino = new Date(`${data}T00:00:00`);
@@ -228,6 +230,14 @@ function LinhaInformacao({ label, valor }) {
 
 export default function SessaoAssistencial() {
   const { sessaoId } = useParams();
+  const { user } = useAuth();
+  const { search } = useLocation();
+  const scope = cardioScope(new URLSearchParams(search), user);
+  if (scope === "denied") return <p role="alert">Sessão indisponível para esta linha.</p>;
+  return <SessionView key={`${scope}:${sessaoId}`} sessaoId={sessaoId} cardio={scope === "CARDIO"} />;
+}
+
+function SessionView({ sessaoId, cardio }) {
   const navigate = useCareLineNavigate();
   const location = useLocation();
 
@@ -239,13 +249,8 @@ export default function SessaoAssistencial() {
     let ativo = true;
 
     async function carregar() {
-      setCarregando(true);
-      setErro("");
-
       try {
-        const resposta = await obterSessaoAssistencial(
-          Number(sessaoId)
-        );
+        const resposta = await (cardio ? cardioDetail : obterSessaoAssistencial)(Number(sessaoId));
 
         if (ativo) {
           setDados(resposta);
@@ -253,7 +258,7 @@ export default function SessaoAssistencial() {
       } catch (error) {
         if (ativo) {
           setErro(
-            error?.response?.data?.detail ||
+            cardio ? "Sessão indisponível na sua agenda Cardiometabólica." : error?.response?.data?.detail ||
               error?.message ||
               "Não foi possível carregar a Sessão Assistencial."
           );
@@ -270,12 +275,22 @@ export default function SessaoAssistencial() {
     return () => {
       ativo = false;
     };
-  }, [sessaoId]);
+  }, [sessaoId, cardio]);
 
   const status = useMemo(
     () => badgeStatus(dados?.sessao?.status),
     [dados]
   );
+
+  const cardioReturn = location.state?.returnTo === "/dashboard?care_line=2"
+    ? "/dashboard?care_line=2" : "/agenda-assistencial?care_line=2";
+
+  if (cardio && (carregando || erro)) {
+    return <div className="cardio-session" style={{ padding: 24 }}>
+      <Button variant="secondary" onClick={() => navigate(cardioReturn)}>← Voltar</Button>
+      <p role={erro ? "alert" : "status"}>{erro || "Carregando sessão..."}</p>
+    </div>;
+  }
 
   if (carregando) {
     return (
@@ -347,6 +362,7 @@ export default function SessaoAssistencial() {
   );
 
   function voltar() {
+    if (cardio) return navigate(cardioReturn);
 
     const returnTo = location.state?.returnTo;
     const returnEventId = location.state?.returnEventId;
@@ -380,7 +396,7 @@ export default function SessaoAssistencial() {
   const journey = contextual ? `/saude-mental/pessoas/${dados.pessoa.id}/contextos/${dados.contexto.id}?instituicao_id=${dados.contexto.instituicao_id}` : null;
   const suffix = contextual ? "?espaco=saude-mental" : "";
   return (
-    <main
+    <main className={cardio ? "cardio-session" : undefined}
       style={{
         maxWidth: 1100,
         margin: "0 auto",
@@ -465,7 +481,7 @@ export default function SessaoAssistencial() {
       </div>}
       <SummaryCard resumo={dados.resumo} showInterventions={!contextual} />
 
-      <ProgressCard resumo={dados.resumo} />
+      <ProgressCard resumo={dados.resumo} planningProgress={cardio} />
 
       <div
         style={{
@@ -476,7 +492,7 @@ export default function SessaoAssistencial() {
       >
         <Card
           titulo="Visão da sessão"
-          subtitulo="Informações centrais do atendimento realizado."
+          subtitulo={cardio ? "Informações da sessão assistencial." : "Informações centrais do atendimento realizado."}
           destaque
         >
           <LinhaInformacao
@@ -755,7 +771,7 @@ export default function SessaoAssistencial() {
                 valor={formatarData(proximaSessao.data)}
               />
 
-              {calcularDiasAte(proximaSessao.data) && (
+              {calcularDiasAte(proximaSessao.data, cardio) && (
                 <div
                   style={{
                     marginTop: 10,
@@ -767,7 +783,7 @@ export default function SessaoAssistencial() {
                     fontWeight: 700,
                   }}
                 >
-                  {calcularDiasAte(proximaSessao.data)}
+                  {calcularDiasAte(proximaSessao.data, cardio)}
                 </div>
               )}
 
@@ -781,7 +797,8 @@ export default function SessaoAssistencial() {
                   variant="secondary"
                   onClick={() =>
                     navigate(
-                      `/sessoes-assistenciais/${proximaSessao.id}${suffix}`
+                      `/sessoes-assistenciais/${proximaSessao.id}${suffix}`,
+                      cardio ? { state: { returnTo: cardioReturn } } : undefined
                     )
                   }
                 >

@@ -1,5 +1,9 @@
 import { useLocation, useSearchParams } from "react-router-dom";
 import useCareLineNavigate from "../hooks/useCareLineNavigate";
+import { useAuth } from "../context/AuthContext";
+import { cardioDays, cardioScope, cardioSessions } from "./cardiometabolico/cardioAgenda";
+import CardWidget from "../components/ui/CardWidget";
+import "./cardiometabolico/CardioAgenda.css";
 import Button from "../components/ui/Button";
 
 import { useEffect, useMemo, useState } from "react";
@@ -20,7 +24,15 @@ function formatarHora(hora) {
   return hora.slice(0, 5);
 }
 
-export default function AgendaAssistencial() {
+export default function AgendaAssistencial({ compactCardio = false }) {
+  const { user } = useAuth();
+  const [params] = useSearchParams();
+  const scope = cardioScope(params, user);
+  if (scope === "denied" || (compactCardio && !scope)) return <p role="alert">Agenda indisponível para esta linha.</p>;
+  return <Agenda key={scope || "shared"} cardio={scope === "CARDIO"} compact={compactCardio} />;
+}
+
+function Agenda({ cardio, compact }) {
   const navigate = useCareLineNavigate();
   const { state } = useLocation();
   const [params] = useSearchParams();
@@ -32,32 +44,23 @@ export default function AgendaAssistencial() {
   const [erro, setErro] = useState("");
 
   useEffect(() => {
-    async function carregarAgenda() {
-      try {
-        setLoading(true);
-        setErro("");
+    let active = true;
+    const request = cardio ? cardioSessions() : listarMinhasSessoesAssistenciais();
+    request.then(data => {
+      if (active) setSessoes(Array.isArray(data) ? data : []);
+    }).catch(() => {
+      if (active) setErro("Não foi possível carregar sua Agenda Assistencial.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [cardio]);
 
-        const data =
-          await listarMinhasSessoesAssistenciais();
+  if (cardio) return <CardioSchedule {...{ sessoes, loading, erro, compact, navigate }} />;
+  return <SharedSchedule {...{ sessoes, loading, erro, navigate, mentalSpace, ptsOrigin }} />;
+}
 
-        setSessoes(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error(
-          "Erro ao carregar Agenda Assistencial:",
-          error
-        );
-
-        setErro(
-          "Não foi possível carregar sua Agenda Assistencial."
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    carregarAgenda();
-  }, []);
-
+function SharedSchedule({ sessoes, loading, erro, navigate, mentalSpace, ptsOrigin }) {
   const hoje = useMemo(() => {
     const agora = new Date();
 
@@ -268,4 +271,52 @@ export default function AgendaAssistencial() {
       </section>
     </div>
   );
+}
+
+function CardioSchedule({ sessoes, loading, erro, compact, navigate }) {
+  const { day, today, upcoming, done } = cardioDays(sessoes);
+  const returnTo = compact ? "/dashboard?care_line=2" : "/agenda-assistencial?care_line=2";
+  function list(rows, empty) {
+    if (!rows.length) return <p className="ca-muted">{empty}</p>;
+    return <ul>{(compact ? rows.slice(0, 3) : rows).map(row => (
+      <li key={row.id}>
+        <div className="ca-time">
+          {row.data_agendada !== day && <small>{formatarData(row.data_agendada)}</small>}
+          {formatarHora(row.hora_inicio)}
+        </div>
+        <div className="ca-person">
+          <strong>{row.paciente || "Paciente não informado"}</strong>
+          <small>{row.atividade || "Atividade assistencial"} · Sessão {row.numero_sessao}</small>
+        </div>
+        <span className="ca-status" data-status={row.status}>
+          {{AGENDADA: "Agendada", CONFIRMADA: "Confirmada", EM_ANDAMENTO: "Em andamento", REALIZADA: "Realizada"}[row.status]}
+        </span>
+        <Button variant="secondary" onClick={() => navigate(
+          `/sessoes-assistenciais/${row.id}?care_line=2`, { state: { returnTo } }
+        )}>Ver sessão</Button>
+      </li>
+    ))}</ul>;
+  }
+  return <div className={compact ? "cardio-agenda" : "cardio-agenda ca-full"}>
+    {!compact && <Button variant="secondary" onClick={() => navigate("/dashboard?care_line=2")}>← Voltar para Cockpit</Button>}
+    <CardWidget icon="📅" title={compact ? "Minha Agenda Hoje" : "Agenda Assistencial"}
+      description={`Cardiometabólico · ${formatarData(day)} · Horário de Cuiabá`}
+      action={compact && <Button onClick={() => navigate("/agenda-assistencial?care_line=2")}>Agenda Assistencial →</Button>}>
+      {loading ? <p role="status">Carregando Agenda Assistencial...</p>
+        : erro ? <p role="alert">{erro}</p>
+        : !sessoes.length ? <p className="ca-muted">Nenhuma sessão na Agenda Assistencial.</p>
+        : <>
+          <dl>
+            <div><dt>Atendimentos de hoje</dt><dd>{today.length}</dd></div>
+            <div><dt>Realizadas da agenda de hoje</dt><dd>{done}</dd></div>
+            <div><dt>Próximos atendimentos</dt><dd>{upcoming.length}</dd></div>
+          </dl>
+          <p className="ca-muted">Contagem por data agendada. O status de realização não indica a data efetiva.</p>
+          <h3>Hoje{compact && today.length > 3 && " · 3 de " + today.length}</h3>
+          {list(today, "Nenhum atendimento agendado para hoje.")}
+          <h3>Próximos atendimentos{compact && upcoming.length > 3 && " · 3 de " + upcoming.length}</h3>
+          {list(upcoming, "Nenhum atendimento agendado para os próximos dias.")}
+        </>}
+    </CardWidget>
+  </div>;
 }

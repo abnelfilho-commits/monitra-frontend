@@ -10,7 +10,9 @@ const VIEWS = { 1: NeuroDashboard, 2: DashboardCardiometabolico };
 export default function DashboardProfissional() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const line = params.get("care_line") || "";
+  const lines = params.getAll("care_line");
+  const selected = lines.length === 1 ? lines[0] : "";
+  const line = selected === "CARDIO" ? "2" : selected;
   const authorized = user?.modulos?.some(module => String(module.id) === line);
   const View = authorized ? VIEWS[line] : null;
   return <>

@@ -57,7 +57,7 @@ const base = {indicadores:{total_pacientes:8,critico:1,alto_risco:1,moderado:2,b
  try {
   await load();
   // Vite development uses React StrictMode: baseline mounts each effect twice.
-  assert.deepEqual(requests, ['/me','/me','/cockpit/profissional?care_line=2&offset=0&limit=20','/cockpit/profissional?care_line=2&offset=0&limit=20']);passed++;
+  assert.deepEqual([...requests].sort(), ['/me','/me','/sessoes-assistenciais/minhas?care_line=CARDIO','/sessoes-assistenciais/minhas?care_line=CARDIO','/cockpit/profissional?care_line=2&offset=0&limit=20','/cockpit/profissional?care_line=2&offset=0&limit=20'].sort());passed++;
   assert.match(await page.locator('.card-widget--welcome .widget-header__title').innerText(), /^(Bom dia|Boa tarde|Boa noite), Synthetic!$/);passed++;
   assert.equal(await page.locator('.welcome-widget__message strong').innerText(),'8 pacientes');
   assert.match(await page.locator('.welcome-widget__priority-message').innerText(),/6 pacientes merecem/);passed++;
